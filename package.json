@@ -9,17 +9,23 @@
     "lint": "oxlint --deny-warnings",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:api": "npm run build && wrangler dev",
+    "db:seed": "node server/writeSeed.ts"
   },
   "dependencies": {
     "@fontsource-variable/familjen-grotesk": "^5.3.1",
     "@fontsource/dela-gothic-one": "^5.3.1",
+    "hono": "^5.0.3",
     "leaflet": "^1.9.4",
+    "postgres": "^4.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-leaflet": "^5.0.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite-postgis": "^0.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
@@ -33,6 +39,7 @@
     "oxlint": "^1.97.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.174.0"
   }
 }

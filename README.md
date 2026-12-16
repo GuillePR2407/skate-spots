@@ -11,6 +11,8 @@ npm run dev
 
 Otros comandos: `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`.
 
+La API está explicada en `docs/api.md`.
+
 ## Datos
 
 - Los spots de Barcelona están en `src/spots/curated.ts`, con sus fuentes en `docs/spot-sources.md`.

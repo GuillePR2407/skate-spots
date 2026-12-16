@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Debe coincidir con el nombre del proyecto en Cloudflare.
+  "name": "skate-spots",
+  "main": "server/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // La web y la API comparten dirección: /api/* va al código y el resto, a los archivos de dist/.
+  "assets": {
+    "directory": "dist",
+    "run_worker_first": ["/api/*"]
+  },
+  "triggers": { "crons": ["17 */6 * * *"] },
+  "observability": { "enabled": true },
+  // Conexión a la base de datos (docs/api.md). El identificador no es secreto.
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "981837af29a24d84b8f3c842395dc69d" }],
+  // Versiones de prueba de cada PR: no heredan la conexión. Es la misma base de datos, con un usuario de solo lectura.
+  "previews": {
+    "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "981837af29a24d84b8f3c842395dc69d" }]
+  }
+}
