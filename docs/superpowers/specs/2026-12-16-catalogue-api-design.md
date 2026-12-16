@@ -1,6 +1,6 @@
 # Fase 2a: el catálogo se sirve desde una API
 
-Estado: pendiente de aprobar. Parte de [docs/plan.md](../../plan.md).
+Estado: aprobado el 2026-12-16. Parte de [docs/plan.md](../../plan.md).
 
 ## Intención
 Que los spots de Barcelona salgan de una base de datos a través de una API propia, sin cuentas.
@@ -42,8 +42,8 @@ Tabla `spots`: los campos de `Spot`, fechas, y una columna `location` (PostGIS) 
 coordenadas imposibles. `curated.ts` sigue siendo el origen de los datos: un comando genera con él el
 SQL que carga la tabla, y se puede repetir sin duplicar.
 
-En Supabase se activa la seguridad por filas sin ninguna regla, para que su API pública no exponga la
-tabla. El Worker entra con un usuario propio que solo puede leer.
+En Supabase se activa la seguridad por filas, para que su API pública no exponga la tabla. La única
+regla permite leer al usuario propio del Worker, que no puede escribir.
 
 ## Si la base de datos falla
 - La web usa el catálogo incluido en el código si la API falla, tarda más de 4 segundos o devuelve
