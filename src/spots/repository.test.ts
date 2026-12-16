@@ -7,7 +7,7 @@ const draft: SpotDraft = {
   type: 'street', status: 'active', description: '', obstacles: ['ledge'],
 }
 const fixed: Spot = { ...draft, id: 'macba', name: 'MACBA', source: 'curated' }
-const open = (storage: Storage = localStorage) => createLocalRepository(storage, [fixed])
+const open = (storage: Storage = localStorage) => createLocalRepository(storage, async () => [fixed])
 const names = async () => (await open().list()).spots.map((s) => s.name)
 
 /** Storage real con algunos métodos sustituidos para simular fallos del navegador. */
@@ -50,6 +50,15 @@ describe('uso normal', () => {
     await one.create({ ...draft, name: 'Uno' })
     await two.create({ ...draft, name: 'Dos' })
     expect(await names()).toEqual(['MACBA', 'Uno', 'Dos'])
+  })
+  test('incluye lo que se guarda mientras carga el catálogo', async () => {
+    let respond!: (spots: Spot[]) => void
+    const slow = new Promise<Spot[]>((resolve) => { respond = resolve })
+    const repository = createLocalRepository(localStorage, () => slow)
+    const listing = repository.list()
+    const created = await repository.create(draft)
+    respond([fixed])
+    expect(await listing).toEqual({ spots: [fixed, created] })
   })
 })
 
