@@ -12,15 +12,30 @@
   },
   "triggers": { "crons": ["17 */6 * * *"] },
   "observability": { "enabled": true },
+  // Dirección pública del proyecto de Supabase, que gestiona las sesiones.
+  "vars": { "SUPABASE_URL": "https://fenvomiplaolqogvjggr.supabase.co" },
   // Conexión a la base de datos (docs/api.md). El identificador no es secreto.
   // En local no se usa la base de datos real: "localConnectionString" es un valor de ejemplo.
-  "hyperdrive": [{
-    "binding": "HYPERDRIVE",
-    "id": "981837af29a24d84b8f3c842395dc69d",
-    "localConnectionString": "postgresql://api_reader:example@localhost:5432/postgres"
-  }],
-  // Versiones de prueba de cada PR: no heredan la conexión. Es la misma base de datos, con un usuario de solo lectura.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "981837af29a24d84b8f3c842395dc69d",
+      "localConnectionString": "postgresql://api_reader:example@localhost:5432/postgres"
+    },
+    // Cuentas (docs/accounts.md): otro usuario y sin caché.
+    {
+      "binding": "HYPERDRIVE_ACCOUNTS",
+      "id": "d17e079463814e05b29ae61c8585d81c",
+      "localConnectionString": "postgresql://api_accounts:example@localhost:5432/postgres"
+    }
+  ],
+  // Versiones de prueba de cada PR: no heredan las conexiones y usan la misma base de datos.
+  // Quitar HYPERDRIVE_ACCOUNTS de aquí antes de abrir las cuentas al público.
   "previews": {
-    "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "981837af29a24d84b8f3c842395dc69d" }]
+    "vars": { "SUPABASE_URL": "https://fenvomiplaolqogvjggr.supabase.co" },
+    "hyperdrive": [
+      { "binding": "HYPERDRIVE", "id": "981837af29a24d84b8f3c842395dc69d" },
+      { "binding": "HYPERDRIVE_ACCOUNTS", "id": "d17e079463814e05b29ae61c8585d81c" }
+    ]
   }
 }

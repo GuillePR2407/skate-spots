@@ -36,6 +36,9 @@ export interface SpotFilters {
 
 export const NO_FILTERS: SpotFilters = { query: '', type: 'all', obstacle: 'all' }
 
+/** Máximo de caracteres que admite el servidor. */
+export const TEXT_LIMITS = { name: 100, city: 100, country: 100, description: 2000 } as const
+
 export interface Coordinates {
   lat: number
   lng: number

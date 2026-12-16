@@ -14,7 +14,7 @@ function setup(overrides: Partial<SpotStore> = {}) {
     find: vi.fn(async (id: string) => (id === 'macba' ? macba : null)),
     ...overrides,
   }
-  const app = createApp(() => store)
+  const app = createApp(() => store, () => { throw new Error('el catálogo no usa cuentas') })
   return { store, get: (path: string, init?: RequestInit) => app.request(path, init) }
 }
 

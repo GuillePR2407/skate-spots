@@ -1,11 +1,12 @@
 import { Hono } from 'hono'
 import type { Coordinates } from '../src/spots/types'
+import { createAccountRoutes } from './accountRoutes'
+import type { Accounts } from './accountRoutes'
+import { failure } from './failure'
 import type { SpotStore } from './spotStore'
 
 const DEFAULT_RADIUS = 2_000
 const MAX_RADIUS = 50_000
-
-const failure = (code: string, message: string) => ({ error: { code, message } })
 
 /** Number('') es 0: un texto vacío no debe pasar por una coordenada válida. */
 const toNumber = (text: string) => (text.trim() === '' ? NaN : Number(text))
@@ -16,13 +17,18 @@ function parsePoint(text: string): Coordinates | null {
   return parts.length === 2 && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null
 }
 
-/** `getStore` se llama en cada petición: un Worker no puede compartir conexiones entre peticiones. */
-export function createApp<Bindings extends object>(getStore: (env: Bindings) => SpotStore) {
+/** Las dos funciones se llaman en cada petición: un Worker no puede compartir conexiones entre peticiones. */
+export function createApp<Bindings extends object>(
+  getStore: (env: Bindings) => SpotStore,
+  getAccounts: (env: Bindings) => Accounts,
+) {
   const app = new Hono<{ Bindings: Bindings }>()
 
   app.use(async (c, next) => {
     await next()
-    c.res.headers.set('Cache-Control', c.res.ok ? 'public, max-age=300' : 'no-store')
+    // Solo el catálogo es público: cualquier otra ruta puede llevar datos personales.
+    const isPublic = c.res.ok && c.req.path.startsWith('/api/spots')
+    c.res.headers.set('Cache-Control', isPublic ? 'public, max-age=300' : 'no-store')
   })
 
   app.get('/api/spots', async (c) => {
@@ -45,12 +51,15 @@ export function createApp<Bindings extends object>(getStore: (env: Bindings) => 
     return spot ? c.json({ spot }) : c.json(failure('not_found', 'Spot not found'), 404)
   })
 
+  app.route('/api/me', createAccountRoutes(getAccounts))
+
   app.notFound((c) => c.json(failure('not_found', 'Not found'), 404))
 
-  // Lo único que puede fallar aquí es la base de datos. El detalle queda en el registro de Cloudflare.
+  // Aquí solo falla la base de datos o Supabase. Se registra el mensaje y no el error entero, porque
+  // los de PostgreSQL pueden incluir los datos de la fila.
   app.onError((error, c) => {
-    console.error(error)
-    return c.json(failure('unavailable', 'Spots are temporarily unavailable'), 503)
+    console.error(error.stack ?? error.message)
+    return c.json(failure('unavailable', 'The service is temporarily unavailable'), 503)
   })
 
   return app

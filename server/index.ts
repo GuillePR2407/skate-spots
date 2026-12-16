@@ -1,18 +1,28 @@
 import postgres from 'postgres'
+import { createAccountStore } from './accountStore'
 import { createApp } from './app'
+import { createSessionReader } from './session'
+import type { ReadSession } from './session'
 import { createSpotStore } from './spotStore'
 import type { Query } from './spotStore'
 
+interface Database {
+  connectionString: string
+}
+
 interface Env {
   /** Falta hasta que se configura la base de datos (docs/api.md). */
-  HYPERDRIVE?: { connectionString: string }
+  HYPERDRIVE?: Database
+  /** Sin caché y con otro usuario. Faltan hasta que se configuran las cuentas (docs/accounts.md). */
+  HYPERDRIVE_ACCOUNTS?: Database
+  SUPABASE_URL?: string
 }
 
 /** Abre una conexión por consulta: Hyperdrive mantiene las de verdad, así que es barato. */
-function connect(env: Env): Query {
+function connect(database: Database | undefined): Query {
   return async (text, params) => {
-    if (!env.HYPERDRIVE) throw new Error('Falta configurar Hyperdrive')
-    const sql = postgres(env.HYPERDRIVE.connectionString, { max: 1, connect_timeout: 5, fetch_types: false })
+    if (!database) throw new Error('Falta configurar Hyperdrive')
+    const sql = postgres(database.connectionString, { max: 1, connect_timeout: 5, fetch_types: false })
     try {
       return await sql.unsafe(text, params)
     } finally {
@@ -21,13 +31,34 @@ function connect(env: Env): Query {
   }
 }
 
-const app = createApp<Env>((env) => createSpotStore(connect(env)))
+/** Se conserva entre peticiones para no pedir las claves públicas cada vez. No guarda datos de nadie. */
+let sessions: { url: string; read: ReadSession } | undefined
+
+function sessionReader(url: string | undefined): ReadSession {
+  if (!url) throw new Error('Falta configurar SUPABASE_URL')
+  if (sessions?.url !== url) sessions = { url, read: createSessionReader(url) }
+  return sessions.read
+}
+
+const app = createApp<Env>(
+  (env) => createSpotStore(connect(env.HYPERDRIVE)),
+  (env) => ({
+    readSession: sessionReader(env.SUPABASE_URL),
+    store: createAccountStore(connect(env.HYPERDRIVE_ACCOUNTS)),
+  }),
+)
 
 export default {
   fetch: (request: Request, env: Env) => app.fetch(request, env),
 
-  /** Supabase pausa los proyectos gratuitos sin actividad. now() evita que Hyperdrive responda de su caché. */
+  /**
+   * Supabase pausa los proyectos gratuitos sin actividad; now() evita que Hyperdrive responda de su caché.
+   * También borra a quien no terminó de crear la cuenta.
+   */
   async scheduled(_controller: unknown, env: Env) {
-    if (env.HYPERDRIVE) await connect(env)('select now(), count(*) from public.spots', [])
+    await Promise.all([
+      env.HYPERDRIVE && connect(env.HYPERDRIVE)('select now(), count(*) from public.spots', []),
+      env.HYPERDRIVE_ACCOUNTS && createAccountStore(connect(env.HYPERDRIVE_ACCOUNTS)).removeUnfinished(),
+    ])
   },
 }
