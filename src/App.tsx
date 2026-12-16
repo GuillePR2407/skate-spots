@@ -3,11 +3,14 @@ import SpotCard from './components/SpotCard'
 import SpotForm from './components/SpotForm'
 import SpotList from './components/SpotList'
 import SpotMap from './components/SpotMap'
-import { filterSpots } from './spots/logic'
+import ThemeToggle from './components/ThemeToggle'
+import { START_CENTER } from './spots/curated'
+import { filterSpots, sortByDistance } from './spots/logic'
 import { browserStorage, createLocalRepository } from './spots/repository'
 import type { SpotRepository } from './spots/repository'
-import type { SpotDraft, TypeFilter } from './spots/types'
+import type { Coordinates, SpotDraft, TypeFilter } from './spots/types'
 import { useSpots } from './spots/useSpots'
+import { useTheme } from './theme'
 
 type Mode =
   | { kind: 'browse' }
@@ -18,11 +21,13 @@ const BROWSE: Mode = { kind: 'browse' }
 const localRepository = createLocalRepository(browserStorage)
 
 const emptyDraft = (lat: number, lng: number): SpotDraft => ({
-  name: '', city: '', country: '', lat, lng, type: 'street', status: 'activo', description: '',
+  name: '', city: '', country: '', lat, lng, type: 'street', status: 'active', description: '',
 })
 
 export default function App({ repository = localRepository }: { repository?: SpotRepository }) {
   const { spots, warning, loading, create, update, remove } = useSpots(repository)
+  const { theme, toggle: toggleTheme } = useTheme()
+  const [center, setCenter] = useState<Coordinates>(START_CENTER)
   const [query, setQuery] = useState('')
   const [type, setType] = useState<TypeFilter>('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -59,7 +64,7 @@ export default function App({ repository = localRepository }: { repository?: Spo
       await remove(id)
       setSelectedId(null)
     } catch {
-      setNotice('No se pudo borrar el spot. Puede que el navegador bloquee el almacenamiento.')
+      setNotice("Couldn't delete the spot. Your browser may be blocking storage.")
     }
   }
 
@@ -79,8 +84,9 @@ export default function App({ repository = localRepository }: { repository?: Spo
                 : { kind: 'form', initial: emptyDraft(lat, lng), position: { lat, lng } },
             )
           }
+          onCenterChange={setCenter}
           onLocateError={() =>
-            setNotice('No se pudo obtener tu ubicación. Revisa el permiso de ubicación del navegador.')
+            setNotice("Couldn't get your location. Check your browser's location permission.")
           }
         />
         {message && (
@@ -88,7 +94,7 @@ export default function App({ repository = localRepository }: { repository?: Spo
             <p>{message}</p>
             <button
               type="button"
-              aria-label="Cerrar aviso"
+              aria-label="Dismiss notice"
               onClick={() => (notice ? setNotice(null) : setDismissed(warning ?? null))}
             >
               <span aria-hidden="true">×</span>
@@ -97,9 +103,9 @@ export default function App({ repository = localRepository }: { repository?: Spo
         )}
         {mode.kind === 'picking' && (
           <div className="hint">
-            <p role="status">Pulsa en el mapa donde está el spot</p>
+            <p role="status">Tap the map where the spot is</p>
             <button type="button" onClick={() => setMode(BROWSE)}>
-              Cancelar
+              Cancel
             </button>
           </div>
         )}
@@ -119,6 +125,7 @@ export default function App({ repository = localRepository }: { repository?: Spo
       <aside className={listOpen || mode.kind === 'form' ? 'panel open' : 'panel'}>
         <header>
           <h1>Skate Spots</h1>
+          <ThemeToggle theme={theme} onToggle={toggleTheme} />
           {mode.kind === 'browse' && (
             <button
               type="button"
@@ -126,7 +133,7 @@ export default function App({ repository = localRepository }: { repository?: Spo
               aria-expanded={listOpen}
               onClick={() => setListOpen(!listOpen)}
             >
-              {listOpen ? 'Ver mapa' : 'Ver lista'}
+              {listOpen ? 'View map' : 'View list'}
             </button>
           )}
         </header>
@@ -135,17 +142,17 @@ export default function App({ repository = localRepository }: { repository?: Spo
             key={mode.editingId ?? 'new'}
             initial={mode.initial}
             position={mode.position}
-            title={mode.editingId ? 'Editar spot' : 'Añadir spot'}
+            title={mode.editingId ? 'Edit spot' : 'Add spot'}
             onSubmit={(draft) => save(draft, mode.editingId)}
             onCancel={() => setMode(BROWSE)}
           />
         ) : (
           <>
             {loading ? (
-              <p className="empty">Cargando spots…</p>
+              <p className="empty">Loading spots…</p>
             ) : (
               <SpotList
-                spots={visible}
+                spots={sortByDistance(visible, center)}
                 query={query}
                 type={type}
                 selectedId={selected?.id ?? null}
@@ -164,7 +171,7 @@ export default function App({ repository = localRepository }: { repository?: Spo
                   setMode({ kind: 'picking' })
                 }}
               >
-                Añadir spot
+                Add spot
               </button>
             )}
           </>

@@ -9,21 +9,24 @@ import { macba, mine } from './test-spots'
 
 // Leaflet necesita un navegador real; aquí solo importa qué recibe y qué comunica el mapa.
 vi.mock('./components/SpotMap', () => ({
-  default: ({ spots, picking, draft, onPick, onLocateError }: SpotMapProps) => (
+  default: ({ spots, picking, draft, onPick, onCenterChange, onLocateError }: SpotMapProps) => (
     <div data-testid="map">
       <ul>{spots.map((s) => <li key={s.id}>{s.name}</li>)}</ul>
       {draft && <p>punto provisional {draft.lat},{draft.lng}</p>}
       {picking && <button onClick={() => onPick(41.38, 2.16)}>punto</button>}
       {picking && <button onClick={() => onPick(40.4, -3.7)}>otro punto</button>}
+      <button onClick={() => onCenterChange({ lat: 51.5, lng: -0.11 })}>mover a Londres</button>
       <button onClick={onLocateError}>fallo ubicación</button>
     </div>
   ),
 }))
 
-const southbank = { ...macba, id: 'southbank', name: 'Southbank', city: 'Londres', type: 'street' as const }
+const southbank = { ...macba, id: 'southbank', name: 'Southbank', city: 'London', lat: 51.5, lng: -0.11, type: 'street' as const }
 const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }))
 const search = () => screen.getByRole('searchbox')
 const onMap = () => within(screen.getByTestId('map')).queryAllByRole('listitem').map((li) => li.textContent)
+const inList = () =>
+  [...document.querySelectorAll('.row-name')].map((name) => name.textContent)
 const card = (name: string) => screen.queryByRole('heading', { level: 2, name })
 
 async function start(repository: SpotRepository = createLocalRepository(localStorage, [macba, southbank])) {
@@ -32,13 +35,16 @@ async function start(repository: SpotRepository = createLocalRepository(localSto
   return repository
 }
 async function addSpot(name: string) {
-  await click('Añadir spot')
+  await click('Add spot')
   await click('punto')
-  await userEvent.type(screen.getByRole('textbox', { name: 'Nombre' }), name)
-  await click('Guardar')
+  await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), name)
+  await click('Save')
 }
 
-beforeEach(() => localStorage.clear())
+beforeEach(() => {
+  localStorage.clear()
+  delete document.documentElement.dataset.theme
+})
 
 test('muestra el nombre de la aplicación', async () => {
   await start()
@@ -54,13 +60,28 @@ test('buscar filtra a la vez lista, mapa y contador', async () => {
   expect(screen.queryByRole('button', { name: /Southbank/ })).not.toBeInTheDocument()
 })
 
+test('la lista se ordena por cercanía al centro del mapa', async () => {
+  await start(createLocalRepository(localStorage, [southbank, macba]))
+  expect(inList()).toEqual(['MACBA', 'Southbank'])
+  await click('mover a Londres')
+  expect(inList()).toEqual(['Southbank', 'MACBA'])
+})
+
+test('se puede cambiar entre modo claro y oscuro', async () => {
+  await start()
+  expect(document.documentElement.dataset.theme).toBe('light')
+  await click('Switch to dark mode')
+  expect(document.documentElement.dataset.theme).toBe('dark')
+  expect(screen.getByRole('button', { name: 'Switch to light mode' })).toBeInTheDocument()
+})
+
 test('la ficha se abre y se cierra si el filtro excluye el spot', async () => {
   await start()
   await click(/MACBA/)
   expect(card('MACBA')).toBeInTheDocument()
   await click('Street')
   expect(card('MACBA')).not.toBeInTheDocument()
-  await click('Todos')
+  await click('All')
   expect(card('MACBA')).not.toBeInTheDocument()
 })
 
@@ -76,15 +97,15 @@ test('añadir un spot lo muestra seleccionado y reinicia los filtros', async () 
 
 test('el punto elegido se ve y se puede cambiar antes de guardar', async () => {
   const repository = await start()
-  await click('Añadir spot')
+  await click('Add spot')
   expect(screen.queryByText(/punto provisional/)).not.toBeInTheDocument()
   await click('punto')
   expect(screen.getByText('punto provisional 41.38,2.16')).toBeInTheDocument()
-  await userEvent.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Mi bordillo')
+  await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'Mi bordillo')
   await click('otro punto')
   expect(screen.getByText('punto provisional 40.4,-3.7')).toBeInTheDocument()
-  expect(screen.getByRole('textbox', { name: 'Nombre' })).toHaveValue('Mi bordillo')
-  await click('Guardar')
+  expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Mi bordillo')
+  await click('Save')
   await screen.findByRole('heading', { level: 2, name: 'Mi bordillo' })
   expect(screen.queryByText(/punto provisional/)).not.toBeInTheDocument()
   expect((await repository.list()).spots.at(-1)).toMatchObject({ lat: 40.4, lng: -3.7 })
@@ -93,48 +114,48 @@ test('el punto elegido se ve y se puede cambiar antes de guardar', async () => {
 test('al editar se puede mover el spot', async () => {
   const repository = await start()
   await addSpot('Mi bordillo')
-  await userEvent.click(await screen.findByRole('button', { name: 'Editar' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
   expect(screen.getByText('punto provisional 41.38,2.16')).toBeInTheDocument()
   await click('otro punto')
-  await click('Guardar')
+  await click('Save')
   await screen.findByRole('heading', { level: 2, name: 'Mi bordillo' })
   expect((await repository.list()).spots.at(-1)).toMatchObject({ lat: 40.4, lng: -3.7 })
 })
 
 test('se puede cancelar al elegir el punto', async () => {
   await start()
-  await click('Añadir spot')
-  expect(screen.getByText('Pulsa en el mapa donde está el spot')).toBeInTheDocument()
-  await click('Cancelar')
-  expect(screen.queryByText('Pulsa en el mapa donde está el spot')).not.toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Añadir spot' })).toBeInTheDocument()
+  await click('Add spot')
+  expect(screen.getByText('Tap the map where the spot is')).toBeInTheDocument()
+  await click('Cancel')
+  expect(screen.queryByText('Tap the map where the spot is')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Add spot' })).toBeInTheDocument()
 })
 
 test('si no se puede guardar, el formulario conserva lo escrito', async () => {
   const repository = createLocalRepository(localStorage, [macba])
   await start({ ...repository, create: async () => { throw new Error('lleno') } })
   await addSpot('Mi bordillo')
-  expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo guardar el spot')
-  expect(screen.getByRole('textbox', { name: 'Nombre' })).toHaveValue('Mi bordillo')
+  expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save the spot")
+  expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Mi bordillo')
 })
 
 test('edita un spot propio', async () => {
   await start()
   await addSpot('Mi bordillo')
-  await userEvent.click(await screen.findByRole('button', { name: 'Editar' }))
-  const name = screen.getByRole('textbox', { name: 'Nombre' })
+  await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+  const name = screen.getByRole('textbox', { name: 'Name' })
   expect(name).toHaveValue('Mi bordillo')
   await userEvent.clear(name)
   await userEvent.type(name, 'Otro')
-  await click('Guardar')
+  await click('Save')
   await waitFor(() => expect(onMap()).toEqual(['MACBA', 'Southbank', 'Otro']))
 })
 
 test('borra un spot propio', async () => {
   await start()
   await addSpot('Mi bordillo')
-  await userEvent.click(await screen.findByRole('button', { name: 'Borrar' }))
-  await click('Sí, borrar')
+  await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+  await click('Yes, delete')
   await waitFor(() => expect(onMap()).toEqual(['MACBA', 'Southbank']))
   expect(card('Mi bordillo')).not.toBeInTheDocument()
 })
@@ -146,22 +167,22 @@ test('avisa si no se puede borrar', async () => {
     remove: async () => { throw new Error('bloqueado') },
   })
   await click(/Mi bordillo/)
-  await click('Borrar')
-  await click('Sí, borrar')
-  expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo borrar el spot')
+  await click('Delete')
+  await click('Yes, delete')
+  expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't delete the spot")
   expect(card('Mi bordillo')).toBeInTheDocument()
 })
 
 test('muestra los avisos del almacenamiento', async () => {
   localStorage.setItem('skate-spots:user:v1', '{roto')
   await start()
-  expect(screen.getByRole('alert')).toHaveTextContent('dañados')
-  await click('Cerrar aviso')
+  expect(screen.getByRole('alert')).toHaveTextContent('damaged')
+  await click('Dismiss notice')
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
 test('avisa si no hay ubicación', async () => {
   await start()
   await click('fallo ubicación')
-  expect(screen.getByRole('alert')).toHaveTextContent('No se pudo obtener tu ubicación')
+  expect(screen.getByRole('alert')).toHaveTextContent("Couldn't get your location")
 })

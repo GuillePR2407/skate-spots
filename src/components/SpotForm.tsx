@@ -45,9 +45,9 @@ export default function SpotForm({ initial, position, title, onSubmit, onCancel 
       }}
     >
       <h2>{title}</h2>
-      <p className="help">Pulsa en el mapa o arrastra el marcador para mover el spot.</p>
+      <p className="help">Tap the map or drag the marker to move the spot.</p>
       <label>
-        Nombre
+        Name
         <input
           autoFocus
           value={draft.name}
@@ -63,17 +63,17 @@ export default function SpotForm({ initial, position, title, onSubmit, onCancel 
       )}
       <div className="pair">
         <label>
-          Ciudad
+          City
           <input value={draft.city} onChange={(event) => set({ city: event.target.value })} />
         </label>
         <label>
-          País
+          Country
           <input value={draft.country} onChange={(event) => set({ country: event.target.value })} />
         </label>
       </div>
       <div className="pair">
         <label>
-          Tipo
+          Type
           <select value={draft.type} onChange={(event) => set({ type: event.target.value as SpotType })}>
             {Object.entries(TYPE_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
@@ -83,7 +83,7 @@ export default function SpotForm({ initial, position, title, onSubmit, onCancel 
           </select>
         </label>
         <label>
-          Estado
+          Status
           <select
             value={draft.status}
             onChange={(event) => set({ status: event.target.value as SpotStatus })}
@@ -97,7 +97,7 @@ export default function SpotForm({ initial, position, title, onSubmit, onCancel 
         </label>
       </div>
       <label>
-        Descripción
+        Description
         <textarea
           rows={4}
           value={draft.description}
@@ -107,15 +107,15 @@ export default function SpotForm({ initial, position, title, onSubmit, onCancel 
       {(errors.lat || errors.lng) && <p className="error">{errors.lat ?? errors.lng}</p>}
       {failed && (
         <p className="error" role="alert">
-          No se pudo guardar el spot. Puede que el navegador no tenga espacio o bloquee el almacenamiento.
+          Couldn't save the spot. Your browser may be out of space or blocking storage.
         </p>
       )}
       <div className="actions">
         <button type="submit" className="primary" disabled={saving}>
-          {saving ? 'Guardando…' : 'Guardar'}
+          {saving ? 'Saving…' : 'Save'}
         </button>
         <button type="button" onClick={onCancel}>
-          Cancelar
+          Cancel
         </button>
       </div>
     </form>

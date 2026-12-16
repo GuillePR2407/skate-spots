@@ -1,6 +1,6 @@
 import { CURATED_SPOTS } from './curated'
 import { isSpot } from './logic'
-import type { Spot, SpotDraft } from './types'
+import type { Spot, SpotDraft, SpotStatus } from './types'
 
 export interface SpotRepository {
   list(): Promise<{ spots: Spot[]; warning?: string }>
@@ -14,8 +14,21 @@ type SpotStorage = Pick<Storage, 'getItem' | 'setItem'>
 export const STORAGE_KEY = 'skate-spots:user:v1'
 export const BACKUP_KEY = 'skate-spots:user:v1:backup'
 
-const DAMAGED = 'Algunos de tus spots guardados están dañados y no se pueden mostrar.'
-const UNAVAILABLE = 'No se pueden leer tus spots guardados en este navegador.'
+const DAMAGED = "Some of your saved spots are damaged and can't be shown."
+const UNAVAILABLE = "Your saved spots can't be read in this browser."
+
+/** Hasta diciembre de 2026 el estado se guardaba en español. */
+const OLD_STATUS = new Map<unknown, SpotStatus>([
+  ['activo', 'active'],
+  ['modificado', 'modified'],
+  ['desaparecido', 'gone'],
+])
+
+function upgrade(item: unknown): unknown {
+  if (typeof item !== 'object' || item === null || !('status' in item)) return item
+  const status = OLD_STATUS.get(item.status)
+  return status ? { ...item, status } : item
+}
 
 /** Devuelve los spots legibles y, si algo está dañado, el texto original completo. */
 function parse(raw: string | null): { spots: Spot[]; damaged?: string } {
@@ -23,7 +36,7 @@ function parse(raw: string | null): { spots: Spot[]; damaged?: string } {
   try {
     const data: unknown = JSON.parse(raw)
     if (!Array.isArray(data)) return { spots: [], damaged: raw }
-    const spots = data.filter((item): item is Spot => isSpot(item) && item.source === 'user')
+    const spots = data.map(upgrade).filter((item): item is Spot => isSpot(item) && item.source === 'user')
     return spots.length === data.length ? { spots } : { spots, damaged: raw }
   } catch {
     return { spots: [], damaged: raw }
