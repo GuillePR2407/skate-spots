@@ -166,6 +166,11 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .hint { background: var(--curb); color: var(--ink); font-weight: 700; }
 .hint button { color: var(--text); }
 
+/* En móvil, con la lista abierta, la ficha taparía el poco mapa que queda. */
+@media (max-width: 767px) {
+  .list-open .card { display: none; }
+}
+
 /* Formulario */
 .form { display: flex; flex-direction: column; gap: 0.75rem; padding: 0 1rem 1rem; overflow-y: auto; }
 .form label { display: block; font-weight: 600; }
@@ -179,6 +184,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
 .error { color: var(--alarm); }
 .help { color: var(--muted); }
+.storage-note { padding: 0.6rem 0.75rem; border-left: 4px solid var(--curb); background: var(--raised); }
 
 /* Mapa */
 .map, .map .leaflet-container { height: 100%; }

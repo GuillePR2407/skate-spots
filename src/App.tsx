@@ -95,7 +95,7 @@ export default function App({ repository = localRepository }: { repository?: Spo
 
   return (
     <div className="app">
-      <main className="stage">
+      <main className={listOpen ? 'stage list-open' : 'stage'}>
         <SpotMap
           spots={visible}
           selectedId={selected?.id ?? null}

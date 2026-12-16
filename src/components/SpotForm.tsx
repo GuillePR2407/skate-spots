@@ -52,6 +52,10 @@ export default function SpotForm({ initial, position, title, onSubmit, onCancel 
     >
       <h2>{title}</h2>
       <p className="help">Tap the map or drag the marker to move the spot.</p>
+      <p className="storage-note">
+        Your spots are only saved in this browser. Nobody else can see them, and clearing your browsing
+        data deletes them.
+      </p>
       <label>
         Name
         <input

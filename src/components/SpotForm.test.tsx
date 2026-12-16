@@ -43,6 +43,10 @@ test('explica cómo mover el punto', () => {
   setup()
   expect(screen.getByText('Tap the map or drag the marker to move the spot.')).toBeInTheDocument()
 })
+test('avisa de que el spot solo se guarda en este navegador', () => {
+  setup()
+  expect(screen.getByText(/only saved in this browser/)).toBeInTheDocument()
+})
 test('si falla el guardado, avisa y conserva lo escrito', async () => {
   setup(vi.fn(async () => { throw new Error('lleno') }))
   await userEvent.type(name(), 'Bordillo')
