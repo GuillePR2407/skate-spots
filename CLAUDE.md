@@ -1,15 +1,16 @@
 # skate-spots
 
-Aplicacion multiplataforma: movil (iOS/Android), web y escritorio.
+Mapa web de spots de skate, primera pieza de una futura red social para skaters.
 
 ## Estado del stack
-Pendiente de decidir. Cuando se elija, rellenar esta seccion (framework, gestor de paquetes, comandos).
+React + TypeScript + Vite, mapa con Leaflet y OpenStreetMap, tests con Vitest, lint con Oxlint. Gestor de paquetes: npm.
+Los datos pasan por `SpotRepository` (`src/spots/repository.ts`); solo `SpotMap` conoce Leaflet.
 
-- Instalar dependencias: `TODO`
-- Ejecutar en desarrollo: `TODO`
-- Tests: `TODO`
-- Lint / tipos: `TODO`
-- Build: `TODO`
+- Instalar dependencias: `npm ci`
+- Ejecutar en desarrollo: `npm run dev`
+- Tests: `npm test`
+- Lint / tipos: `npm run lint` y `npm run typecheck`
+- Build: `npm run build`
 
 ## Flujo de trabajo
 1. Cambios pequenos (menos de 30 min, 3 archivos o menos): pedirlo directamente; usar TDD y revision de superpowers.
