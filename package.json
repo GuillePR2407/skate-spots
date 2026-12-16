@@ -16,6 +16,7 @@
   "dependencies": {
     "@fontsource-variable/familjen-grotesk": "^5.3.1",
     "@fontsource/dela-gothic-one": "^5.3.1",
+    "@supabase/auth-js": "^2.120.1",
     "hono": "^5.0.3",
     "leaflet": "^1.9.4",
     "postgres": "^4.3.0",

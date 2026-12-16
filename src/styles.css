@@ -186,6 +186,17 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .help { color: var(--muted); }
 .storage-note { padding: 0.6rem 0.75rem; border-left: 4px solid var(--curb); background: var(--raised); }
 
+/* Cuenta */
+.account, .account form { display: flex; flex-direction: column; align-items: flex-start; gap: 0.9rem; }
+.account { padding: 0 1rem calc(1rem + env(safe-area-inset-bottom)); overflow-y: auto; overflow-wrap: anywhere; }
+.account h2:focus { outline: none; }
+.account a { color: inherit; }
+.account .actions { margin: 0; }
+.account .check { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; font-weight: 600; }
+.account .check input { width: 1.4rem; height: 1.4rem; margin: 0; accent-color: var(--curb); }
+.account .back { padding-left: 0; background: none; text-decoration: underline; }
+.account-button { white-space: nowrap; }
+
 /* Mapa */
 .map, .map .leaflet-container { height: 100%; }
 .map .leaflet-container { background: var(--map); font: inherit; }
@@ -222,7 +233,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
   .app { flex-direction: row-reverse; }
   .panel { width: 22rem; max-height: none; }
   .panel > header { padding: 1.25rem 1rem 1rem; }
-  h1 { font-size: 1.75rem; }
+  h1 { font-size: 1.45rem; }
   .panel:not(.open) .spot-list { display: flex; }
   .panel:not(.open) > .empty { display: block; }
   .toggle { display: none; }

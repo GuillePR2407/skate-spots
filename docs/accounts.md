@@ -57,6 +57,18 @@ Hasta terminar los pasos 1 a 3, estas rutas responden 503 y la web sigue funcion
 6. **Cerrar lo que no se usa.** Desactiva la "Data API" de Supabase en su configuración: todo pasa por
    la nuestra.
 
+7. **Clave pública.** Copia la "Publishable key" de Supabase (empieza por `sb_publishable_`) en
+   `src/account/config.ts`. No es secreta: solo identifica la aplicación. La que empieza por
+   `sb_secret_` sí lo es y no se usa.
+
+## En la web
+
+- `src/account/` gestiona la sesión. La librería de Supabase solo se descarga al entrar o si ya hay sesión.
+- Sin clave pública, el botón "Sign in" no aparece. En la web publicada está oculto a propósito
+  (`HIDDEN_ON`, en `config.ts`) hasta que las cuentas guarden spots.
+- `public/privacy.html` es la página de privacidad. Hay que actualizarla si cambia lo que se guarda.
+- `public/_headers` limita a qué servidores se conecta la web. Si se añade uno nuevo, hay que incluirlo.
+
 ## Tarea programada
 
 Cada 6 horas se borran los usuarios que entraron con Google y no crearon la cuenta en 24 horas.

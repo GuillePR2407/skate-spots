@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { accountsEnabled } from './account/config'
+import { createAccountService } from './account/service'
+import type { AccountService } from './account/service'
+import { useAccount } from './account/useAccount'
+import AccountPanel from './components/AccountPanel'
 import SpotCard from './components/SpotCard'
 import SpotForm from './components/SpotForm'
 import SpotList from './components/SpotList'
@@ -17,18 +22,27 @@ import { useTheme } from './theme'
 
 type Mode =
   | { kind: 'browse' }
+  | { kind: 'account' }
   | { kind: 'picking' }
   | { kind: 'form'; initial: SpotDraft; position: { lat: number; lng: number }; editingId?: string }
 
 const BROWSE: Mode = { kind: 'browse' }
 const localRepository = createLocalRepository(browserStorage, createCatalogue())
+const accountService = accountsEnabled() ? createAccountService() : null
 
 const emptyDraft = (lat: number, lng: number): SpotDraft => ({
   name: '', city: '', country: '', lat, lng, type: 'street', status: 'active', description: '', obstacles: [],
 })
 
-export default function App({ repository = localRepository }: { repository?: SpotRepository }) {
+interface Props {
+  repository?: SpotRepository
+  /** null oculta las cuentas. */
+  accounts?: AccountService | null
+}
+
+export default function App({ repository = localRepository, accounts = accountService }: Props) {
   const { spots, warning, loading, create, update, remove } = useSpots(repository)
+  const accountState = useAccount(accounts)
   const { theme, toggle: toggleTheme } = useTheme()
   const [center, setCenter] = useState<Coordinates>(START_CENTER)
   const card = useRef<HTMLElement>(null)
@@ -41,6 +55,9 @@ export default function App({ repository = localRepository }: { repository?: Spo
   const [notice, setNotice] = useState<string | null>(null)
   const [dismissed, setDismissed] = useState<string | null>(null)
 
+  const placing = mode.kind === 'picking' || mode.kind === 'form'
+  // Quien vuelve de Google sin cuenta tiene que crearla o cancelar.
+  const accountOpen = mode.kind === 'account' || (!placing && accountState.account.kind === 'unfinished')
   const visible = filterSpots(spots, filters)
   const selected = visible.find((spot) => spot.id === selectedId)
   const brokenLink = !loading && linkedId !== null && !spots.some((spot) => spot.id === linkedId)
@@ -96,13 +113,13 @@ export default function App({ repository = localRepository }: { repository?: Spo
 
   return (
     <div className="app">
-      <main className={listOpen ? 'stage list-open' : 'stage'}>
+      <main className={listOpen || accountOpen ? 'stage list-open' : 'stage'}>
         <SpotMap
           theme={theme}
           spots={visible}
           selectedId={selected?.id ?? null}
           overlay={card}
-          picking={mode.kind !== 'browse'}
+          picking={placing}
           draft={mode.kind === 'form' ? mode.position : null}
           onSelect={select}
           onPick={(lat, lng) =>
@@ -137,7 +154,7 @@ export default function App({ repository = localRepository }: { repository?: Spo
             </button>
           </div>
         )}
-        {mode.kind === 'browse' && selected && (
+        {!placing && selected && (
           <SpotCard
             key={selected.id}
             ref={card}
@@ -152,11 +169,16 @@ export default function App({ repository = localRepository }: { repository?: Spo
           />
         )}
       </main>
-      <aside className={listOpen || mode.kind === 'form' ? 'panel open' : 'panel'}>
+      <aside className={listOpen || accountOpen || mode.kind === 'form' ? 'panel open' : 'panel'}>
         <header>
           <h1>Skate Spots</h1>
           <ThemeToggle theme={theme} onToggle={toggleTheme} />
-          {mode.kind === 'browse' && (
+          {accounts && !placing && !accountOpen && (
+            <button type="button" className="account-button" onClick={() => setMode({ kind: 'account' })}>
+              {accountState.account.kind === 'ready' ? 'Account' : 'Sign in'}
+            </button>
+          )}
+          {mode.kind === 'browse' && !accountOpen && (
             <button
               type="button"
               className="toggle"
@@ -176,6 +198,8 @@ export default function App({ repository = localRepository }: { repository?: Spo
             onSubmit={(draft) => save(draft, mode.editingId)}
             onCancel={() => setMode(BROWSE)}
           />
+        ) : accountOpen ? (
+          <AccountPanel state={accountState} onClose={() => setMode(BROWSE)} />
         ) : (
           <>
             {loading ? (
