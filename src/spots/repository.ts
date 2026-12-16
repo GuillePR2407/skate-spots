@@ -1,0 +1,87 @@
+import { CURATED_SPOTS } from './curated'
+import { isSpot } from './logic'
+import type { Spot, SpotDraft } from './types'
+
+export interface SpotRepository {
+  list(): Promise<{ spots: Spot[]; warning?: string }>
+  create(draft: SpotDraft): Promise<Spot>
+  update(id: string, draft: SpotDraft): Promise<Spot>
+  remove(id: string): Promise<void>
+}
+
+export const STORAGE_KEY = 'skate-spots:user:v1'
+export const BACKUP_KEY = 'skate-spots:user:v1:backup'
+
+const DAMAGED = 'Algunos de tus spots guardados están dañados y no se pueden mostrar.'
+const UNAVAILABLE = 'No se pueden leer tus spots guardados en este navegador.'
+
+/** Devuelve los spots legibles y, si algo está dañado, el texto original completo. */
+function parse(raw: string | null): { spots: Spot[]; damaged?: string } {
+  if (raw === null) return { spots: [] }
+  try {
+    const data: unknown = JSON.parse(raw)
+    if (!Array.isArray(data)) return { spots: [], damaged: raw }
+    const spots = data.filter((item): item is Spot => isSpot(item) && item.source === 'user')
+    return spots.length === data.length ? { spots } : { spots, damaged: raw }
+  } catch {
+    return { spots: [], damaged: raw }
+  }
+}
+
+export function createLocalRepository(
+  storage: Storage,
+  curated: readonly Spot[] = CURATED_SPOTS,
+): SpotRepository {
+  // Se relee en cada escritura para no pisar cambios de otra pestaña.
+  function change(edit: (spots: Spot[]) => Spot[]) {
+    const { spots, damaged } = parse(storage.getItem(STORAGE_KEY))
+    const next = JSON.stringify(edit(spots))
+    if (damaged !== undefined) {
+      const taken = storage.getItem(BACKUP_KEY) !== null
+      storage.setItem(taken ? `${BACKUP_KEY}:${new Date().toISOString()}` : BACKUP_KEY, damaged)
+    }
+    storage.setItem(STORAGE_KEY, next)
+  }
+
+  function find(spots: Spot[], id: string): Spot {
+    const spot = spots.find((s) => s.id === id)
+    if (!spot) throw new Error(`No existe un spot propio con id ${id}`)
+    return spot
+  }
+
+  return {
+    async list() {
+      try {
+        const { spots, damaged } = parse(storage.getItem(STORAGE_KEY))
+        const all = [...curated, ...spots]
+        return damaged === undefined ? { spots: all } : { spots: all, warning: DAMAGED }
+      } catch {
+        return { spots: [...curated], warning: UNAVAILABLE }
+      }
+    },
+    async create(draft) {
+      const spot: Spot = {
+        ...draft,
+        id: crypto.randomUUID(),
+        source: 'user',
+        createdAt: new Date().toISOString(),
+      }
+      change((spots) => [...spots, spot])
+      return spot
+    },
+    async update(id, draft) {
+      let updated!: Spot
+      change((spots) => {
+        updated = { ...find(spots, id), ...draft }
+        return spots.map((s) => (s.id === id ? updated : s))
+      })
+      return updated
+    },
+    async remove(id) {
+      change((spots) => {
+        find(spots, id)
+        return spots.filter((s) => s.id !== id)
+      })
+    },
+  }
+}
