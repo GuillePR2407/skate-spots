@@ -11,6 +11,8 @@
     "run_worker_first": ["/api/*"]
   },
   "triggers": { "crons": ["17 */6 * * *"] },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Obligatorio para las versiones de prueba de cada PR, aunque esté vacío: no heredan la base de datos.
+  "previews": {}
   // Al configurar la base de datos (docs/api.md) se añade aquí "hyperdrive".
 }
