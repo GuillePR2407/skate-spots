@@ -4,6 +4,7 @@ import SpotForm from './components/SpotForm'
 import SpotList from './components/SpotList'
 import SpotMap from './components/SpotMap'
 import ThemeToggle from './components/ThemeToggle'
+import { createCatalogue } from './spots/catalogue'
 import { START_CENTER } from './spots/curated'
 import { filterSpots, sortByDistance } from './spots/logic'
 import { browserStorage, createLocalRepository } from './spots/repository'
@@ -20,7 +21,7 @@ type Mode =
   | { kind: 'form'; initial: SpotDraft; position: { lat: number; lng: number }; editingId?: string }
 
 const BROWSE: Mode = { kind: 'browse' }
-const localRepository = createLocalRepository(browserStorage)
+const localRepository = createLocalRepository(browserStorage, createCatalogue())
 
 const emptyDraft = (lat: number, lng: number): SpotDraft => ({
   name: '', city: '', country: '', lat, lng, type: 'street', status: 'active', description: '', obstacles: [],

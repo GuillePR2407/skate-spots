@@ -15,7 +15,8 @@ La API está explicada en `docs/api.md`.
 
 ## Datos
 
-- Los spots de Barcelona están en `src/spots/curated.ts`, con sus fuentes en `docs/spot-sources.md`.
+- Los spots de Barcelona se leen de la API. Se editan en `src/spots/curated.ts`, que también sirve de
+  respaldo si la API falla, y sus fuentes están en `docs/spot-sources.md`.
 - Los que añades se guardan solo en tu navegador. Si borras los datos del sitio, se pierden.
 - Mapa: Stadia Maps, con datos de © colaboradores de OpenStreetMap. El plan gratuito es solo para uso
   no comercial. En `localhost` no pide clave; al publicar hay que autorizar el dominio en

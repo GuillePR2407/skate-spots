@@ -1,4 +1,4 @@
-import { CURATED_SPOTS } from './curated'
+import type { LoadCatalogue } from './catalogue'
 import { isSpot } from './logic'
 import type { Spot, SpotDraft, SpotStatus } from './types'
 
@@ -45,7 +45,7 @@ function parse(raw: string | null): { spots: Spot[]; damaged?: string } {
 
 export function createLocalRepository(
   storage: SpotStorage,
-  curated: readonly Spot[] = CURATED_SPOTS,
+  loadCatalogue: LoadCatalogue,
 ): SpotRepository {
   // Se relee en cada escritura para no pisar cambios de otra pestaña.
   function change(edit: (spots: Spot[]) => Spot[]) {
@@ -66,6 +66,8 @@ export function createLocalRepository(
 
   return {
     async list() {
+      // Antes de leer los propios: así se incluye lo que se guarde mientras responde la API.
+      const curated = await loadCatalogue()
       try {
         const { spots, damaged } = parse(storage.getItem(STORAGE_KEY))
         const all = [...curated, ...spots]

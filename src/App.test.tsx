@@ -29,7 +29,7 @@ const inList = () =>
   [...document.querySelectorAll('.row-name')].map((name) => name.textContent)
 const card = (name: string) => screen.queryByRole('heading', { level: 2, name })
 
-async function start(repository: SpotRepository = createLocalRepository(localStorage, [macba, southbank])) {
+async function start(repository: SpotRepository = createLocalRepository(localStorage, async () => [macba, southbank])) {
   render(<App repository={repository} />)
   await screen.findByText(/^\d+ spots? /)
   return repository
@@ -62,7 +62,7 @@ test('buscar filtra a la vez lista, mapa y contador', async () => {
 })
 
 test('la lista se ordena por cercanía al centro del mapa', async () => {
-  await start(createLocalRepository(localStorage, [southbank, macba]))
+  await start(createLocalRepository(localStorage, async () => [southbank, macba]))
   expect(inList()).toEqual(['MACBA', 'Southbank'])
   await click('mover a Londres')
   expect(inList()).toEqual(['Southbank', 'MACBA'])
@@ -77,7 +77,7 @@ test('se puede cambiar entre modo claro y oscuro', async () => {
 })
 
 test('filtrar por obstáculo afecta al mapa', async () => {
-  await start(createLocalRepository(localStorage, [macba, { ...southbank, obstacles: ['bank'] }]))
+  await start(createLocalRepository(localStorage, async () => [macba, { ...southbank, obstacles: ['bank'] }]))
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Obstacle' }), 'Bank')
   expect(onMap()).toEqual(['Southbank'])
 })
@@ -162,7 +162,7 @@ test('se puede cancelar al elegir el punto', async () => {
 })
 
 test('si no se puede guardar, el formulario conserva lo escrito', async () => {
-  const repository = createLocalRepository(localStorage, [macba])
+  const repository = createLocalRepository(localStorage, async () => [macba])
   await start({ ...repository, create: async () => { throw new Error('lleno') } })
   await addSpot('Mi bordillo')
   expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save the spot")
@@ -192,7 +192,7 @@ test('borra un spot propio', async () => {
 
 test('avisa si no se puede borrar', async () => {
   await start({
-    ...createLocalRepository(localStorage, [macba]),
+    ...createLocalRepository(localStorage, async () => [macba]),
     list: async () => ({ spots: [mine] }),
     remove: async () => { throw new Error('bloqueado') },
   })

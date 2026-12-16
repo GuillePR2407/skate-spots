@@ -13,7 +13,12 @@
   "triggers": { "crons": ["17 */6 * * *"] },
   "observability": { "enabled": true },
   // Conexión a la base de datos (docs/api.md). El identificador no es secreto.
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "981837af29a24d84b8f3c842395dc69d" }],
+  // En local no se usa la base de datos real: "localConnectionString" es un valor de ejemplo.
+  "hyperdrive": [{
+    "binding": "HYPERDRIVE",
+    "id": "981837af29a24d84b8f3c842395dc69d",
+    "localConnectionString": "postgresql://api_reader:example@localhost:5432/postgres"
+  }],
   // Versiones de prueba de cada PR: no heredan la conexión. Es la misma base de datos, con un usuario de solo lectura.
   "previews": {
     "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "981837af29a24d84b8f3c842395dc69d" }]

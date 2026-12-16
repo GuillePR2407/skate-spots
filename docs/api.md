@@ -32,17 +32,22 @@ Los errores tienen la forma `{ "error": { "code", "message" } }`.
 
        "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "EL-IDENTIFICADOR" }]
 
-Hasta el paso 4, la API responde 503 y la web sigue funcionando igual.
+   Ponlo también dentro de `"previews"`, para que funcione en las versiones de prueba de cada PR.
+
+La web lee el catálogo de la API. Si la API falla, tarda más de 4 segundos o devuelve datos no válidos,
+usa el que lleva incluido (`src/spots/curated.ts`) y deja un aviso en la consola del navegador.
 
 ## Cambiar spots
 
 1. Edita `src/spots/curated.ts` y `docs/spot-sources.md`.
 2. Ejecuta `npm run db:seed`, que actualiza `server/seed.sql`. Un test avisa si se olvida.
-3. Ejecuta `server/seed.sql` en el "SQL Editor" de Supabase. Deja la tabla igual que el archivo:
+3. Ejecuta `server/seed.sql` en el "SQL Editor" de Supabase. Es lo que cambia la web publicada: hasta
+   entonces, muestra los datos anteriores (con hasta 5 minutos de caché). Deja la tabla igual que el archivo:
    también borra los spots que ya no estén en él.
 
 ## Desarrollo
 
 - `npm test` prueba la API y el SQL con PostgreSQL y PostGIS en memoria; no hace falta instalar nada.
+- `npm run dev` abre solo la web, sin API: usa el catálogo incluido.
 - `npm run dev:api` abre la web y la API juntas, como en Cloudflare. Sin base de datos local, la API
   responde 503.
