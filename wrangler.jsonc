@@ -12,7 +12,10 @@
   },
   "triggers": { "crons": ["17 */6 * * *"] },
   "observability": { "enabled": true },
-  // Obligatorio para las versiones de prueba de cada PR, aunque esté vacío: no heredan la base de datos.
-  "previews": {}
-  // Al configurar la base de datos (docs/api.md) se añade aquí "hyperdrive".
+  // Conexión a la base de datos (docs/api.md). El identificador no es secreto.
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "981837af29a24d84b8f3c842395dc69d" }],
+  // Versiones de prueba de cada PR: no heredan la conexión. Es la misma base de datos, con un usuario de solo lectura.
+  "previews": {
+    "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "981837af29a24d84b8f3c842395dc69d" }]
+  }
 }
