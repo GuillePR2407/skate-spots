@@ -31,7 +31,7 @@ const card = (name: string) => screen.queryByRole('heading', { level: 2, name })
 
 async function start(repository: SpotRepository = createLocalRepository(localStorage, [macba, southbank])) {
   render(<App repository={repository} />)
-  await screen.findByText(/^\d+ spots?$/)
+  await screen.findByText(/^\d+ spots? /)
   return repository
 }
 async function addSpot(name: string) {
@@ -43,6 +43,7 @@ async function addSpot(name: string) {
 
 beforeEach(() => {
   localStorage.clear()
+  history.replaceState(null, '', '/')
   delete document.documentElement.dataset.theme
 })
 
@@ -56,7 +57,7 @@ test('buscar filtra a la vez lista, mapa y contador', async () => {
   expect(onMap()).toEqual(['MACBA', 'Southbank'])
   await userEvent.type(search(), 'macba')
   expect(onMap()).toEqual(['MACBA'])
-  expect(screen.getByText('1 spot')).toBeInTheDocument()
+  expect(screen.getByText(/^1 spot /)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Southbank/ })).not.toBeInTheDocument()
 })
 
@@ -73,6 +74,35 @@ test('se puede cambiar entre modo claro y oscuro', async () => {
   await click('Switch to dark mode')
   expect(document.documentElement.dataset.theme).toBe('dark')
   expect(screen.getByRole('button', { name: 'Switch to light mode' })).toBeInTheDocument()
+})
+
+test('filtrar por obstáculo afecta al mapa', async () => {
+  await start(createLocalRepository(localStorage, [macba, { ...southbank, obstacles: ['bank'] }]))
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Obstacle' }), 'Bank')
+  expect(onMap()).toEqual(['Southbank'])
+})
+
+test('la dirección refleja el spot abierto', async () => {
+  await start()
+  await click(/MACBA/)
+  expect(location.search).toBe('?spot=macba')
+  await click('Close details')
+  expect(location.search).toBe('')
+})
+
+test('un enlace abre su spot', async () => {
+  history.replaceState(null, '', '/?spot=southbank')
+  await start()
+  expect(card('Southbank')).toBeInTheDocument()
+})
+
+test('avisa si el enlace apunta a un spot que no existe', async () => {
+  history.replaceState(null, '', '/?spot=nada')
+  await start()
+  expect(screen.getByRole('alert')).toHaveTextContent("Couldn't find that spot")
+  await click('Dismiss notice')
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(location.search).toBe('')
 })
 
 test('la ficha se abre y se cierra si el filtro excluye el spot', async () => {

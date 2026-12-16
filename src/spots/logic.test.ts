@@ -1,24 +1,36 @@
 import { describe, expect, test } from 'vitest'
-import { filterSpots, isSpot, sortByDistance, validateDraft } from './logic'
-import type { Spot, SpotDraft } from './types'
+import { distanceBetween, filterSpots, formatDistance, isSpot, sortByDistance, validateDraft } from './logic'
+import { NO_FILTERS } from './types'
+import type { Spot, SpotDraft, SpotFilters } from './types'
 
 const draft: SpotDraft = {
-  name: 'Plaza', city: '', country: '', lat: 1, lng: 2, type: 'plaza', status: 'active', description: '',
+  name: 'Plaza', city: '', country: '', lat: 1, lng: 2, type: 'plaza', status: 'active', description: '', obstacles: [],
 }
-const macba: Spot = { ...draft, id: 'macba', name: 'MACBA', city: 'Barcelona', source: 'curated' }
+const macba: Spot = { ...draft, id: 'macba', name: 'MACBA', city: 'Barcelona', obstacles: ['ledge', 'stairs'], source: 'curated' }
+const filters = (change: Partial<SpotFilters>): SpotFilters => ({ ...NO_FILTERS, ...change })
 const malaga: Spot = { ...draft, id: 'm', name: 'Ruben Alcantara', city: 'Málaga', type: 'skatepark', source: 'user' }
 const all = [macba, malaga]
 
 describe('filterSpots', () => {
-  test('ignora tildes', () => expect(filterSpots(all, 'malaga', 'all')).toEqual([malaga]))
+  test('ignora tildes', () => expect(filterSpots(all, filters({ query: 'malaga' }))).toEqual([malaga]))
   test.each(['MACBA', ' macba '])('ignora mayúsculas y espacios: "%s"', (q) =>
-    expect(filterSpots(all, q, 'all')).toEqual([macba]))
+    expect(filterSpots(all, filters({ query: q }))).toEqual([macba]))
   test('combina texto y tipo', () => {
-    expect(filterSpots(all, 'a', 'skatepark')).toEqual([malaga])
-    expect(filterSpots(all, 'macba', 'skatepark')).toEqual([])
+    expect(filterSpots(all, filters({ query: 'a', type: 'skatepark' }))).toEqual([malaga])
+    expect(filterSpots(all, filters({ query: 'macba', type: 'skatepark' }))).toEqual([])
   })
-  test('sin filtros devuelve todo', () => expect(filterSpots(all, '', 'all')).toEqual(all))
+  test('sin filtros devuelve todo', () => expect(filterSpots(all, NO_FILTERS)).toEqual(all))
+  test('filtra por obstáculo', () => {
+    expect(filterSpots(all, filters({ obstacle: 'stairs' }))).toEqual([macba])
+    expect(filterSpots(all, filters({ obstacle: 'bowl' }))).toEqual([])
+  })
 })
+
+test('mide la distancia en metros', () =>
+  expect(distanceBetween({ lat: 41.38276, lng: 2.16707 }, { lat: 41.38566, lng: 2.16394 })).toBeCloseTo(415, -1))
+
+test.each([[0, '0 m'], [847, '850 m'], [994, '990 m'], [996, '1.0 km'], [1234, '1.2 km'], [9960, '10 km'], [12400, '12 km']])(
+  'escribe %d metros como %s', (metres, text) => expect(formatDistance(metres)).toBe(text))
 
 describe('sortByDistance', () => {
   const at = (id: string, lat: number, lng: number): Spot => ({ ...macba, id, lat, lng })
@@ -65,6 +77,8 @@ describe('isSpot', () => {
     ['tipo desconocido', { ...macba, type: 'rampa' }],
     ['latitud como texto', { ...macba, lat: '41' }],
     ['latitud fuera de rango', { ...macba, lat: 120 }],
+    ['sin obstáculos', { ...macba, obstacles: undefined }],
+    ['obstáculo desconocido', { ...macba, obstacles: ['piscina'] }],
     ['sin ciudad', { ...macba, city: undefined }],
   ])('rechaza %s', (_, value) => expect(isSpot(value)).toBe(false))
 })

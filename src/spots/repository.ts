@@ -24,10 +24,10 @@ const OLD_STATUS = new Map<unknown, SpotStatus>([
   ['desaparecido', 'gone'],
 ])
 
+/** Completa los spots guardados antes de que existieran los obstáculos o los estados en inglés. */
 function upgrade(item: unknown): unknown {
   if (typeof item !== 'object' || item === null || !('status' in item)) return item
-  const status = OLD_STATUS.get(item.status)
-  return status ? { ...item, status } : item
+  return { obstacles: [], ...item, status: OLD_STATUS.get(item.status) ?? item.status }
 }
 
 /** Devuelve los spots legibles y, si algo está dañado, el texto original completo. */

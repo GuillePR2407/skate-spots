@@ -9,6 +9,8 @@ Consultadas el 2026-12-16. La primera fuente de cada fila es la de las coordenad
 - Sants está cerrado por obras y MACBA, parcialmente vallado. Conviene revisarlos en 2027.
 - Can Zam solo tiene como fuente OpenStreetMap. En Cornellà, OpenStreetMap no da nombre a la pista;
   se ha identificado por su cercanía al Carrer de Sevilla, que es la dirección que da la otra fuente.
+- Los obstáculos salen de las descripciones de esas mismas fuentes. Una lista vacía significa que no
+  los mencionan, no que no haya.
 - Coordenadas de OpenStreetMap: © colaboradores de OpenStreetMap, licencia ODbL.
 
 | id | Spot | Fuentes |

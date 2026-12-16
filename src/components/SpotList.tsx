@@ -1,23 +1,23 @@
-import { TYPE_LABELS } from '../spots/types'
-import type { Spot, SpotType, TypeFilter } from '../spots/types'
+import { distanceBetween, formatDistance } from '../spots/logic'
+import { OBSTACLE_LABELS, TYPE_LABELS } from '../spots/types'
+import type { Coordinates, Spot, SpotFilters, SpotType } from '../spots/types'
 
 interface Props {
   spots: Spot[]
-  query: string
-  type: TypeFilter
+  center: Coordinates
+  filters: SpotFilters
   selectedId: string | null
-  onQueryChange(query: string): void
-  onTypeChange(type: TypeFilter): void
+  onFiltersChange(filters: SpotFilters): void
   onSelect(id: string): void
 }
 
-const FILTERS: [TypeFilter, string][] = [
+const TYPES: [SpotFilters['type'], string][] = [
   ['all', 'All'],
   ...(Object.entries(TYPE_LABELS) as [SpotType, string][]),
 ]
 
 export default function SpotList(props: Props) {
-  const { spots, query, type, selectedId, onQueryChange, onTypeChange, onSelect } = props
+  const { spots, center, filters, selectedId, onFiltersChange, onSelect } = props
   return (
     <div className="spot-list">
       <input
@@ -25,24 +25,40 @@ export default function SpotList(props: Props) {
         type="search"
         aria-label="Search spot or city"
         placeholder="Search spot or city"
-        value={query}
-        onChange={(event) => onQueryChange(event.target.value)}
+        value={filters.query}
+        onChange={(event) => onFiltersChange({ ...filters, query: event.target.value })}
       />
       <div className="filters" role="group" aria-label="Filter by type">
-        {FILTERS.map(([value, label]) => (
+        {TYPES.map(([value, label]) => (
           <button
             key={value}
             type="button"
             className="filter"
-            aria-pressed={type === value}
-            onClick={() => onTypeChange(value)}
+            aria-pressed={filters.type === value}
+            onClick={() => onFiltersChange({ ...filters, type: value })}
           >
             {label}
           </button>
         ))}
       </div>
+      <label className="obstacle-filter">
+        Obstacle
+        <select
+          value={filters.obstacle}
+          onChange={(event) =>
+            onFiltersChange({ ...filters, obstacle: event.target.value as SpotFilters['obstacle'] })
+          }
+        >
+          <option value="all">Any</option>
+          {Object.entries(OBSTACLE_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
       <p className="count" role="status">
-        {spots.length === 1 ? '1 spot' : `${spots.length} spots`}
+        {`${spots.length} ${spots.length === 1 ? 'spot' : 'spots'} · distance from map center`}
       </p>
       {spots.length === 0 ? (
         <p className="empty">No spots match your search</p>
@@ -57,7 +73,7 @@ export default function SpotList(props: Props) {
                 onClick={() => onSelect(spot.id)}
               >
                 <span className="row-name">{spot.name}</span>
-                <span className="row-place">{spot.city || 'No city'}</span>
+                <span className="row-place">{formatDistance(distanceBetween(center, spot))}</span>
               </button>
             </li>
           ))}

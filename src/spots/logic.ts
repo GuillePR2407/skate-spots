@@ -1,5 +1,5 @@
-import { STATUS_LABELS, TYPE_LABELS } from './types'
-import type { Coordinates, Spot, SpotDraft, TypeFilter } from './types'
+import { OBSTACLE_LABELS, STATUS_LABELS, TYPE_LABELS } from './types'
+import type { Coordinates, Spot, SpotDraft, SpotFilters } from './types'
 
 export type DraftErrors = Partial<Record<keyof SpotDraft, string>>
 export type DraftResult = { ok: true; draft: SpotDraft } | { ok: false; errors: DraftErrors }
@@ -7,26 +7,37 @@ export type DraftResult = { ok: true; draft: SpotDraft } | { ok: false; errors: 
 const normalize = (text: string) =>
   text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
 
-export function filterSpots(spots: Spot[], query: string, type: TypeFilter): Spot[] {
+export function filterSpots(spots: Spot[], { query, type, obstacle }: SpotFilters): Spot[] {
   const needle = normalize(query)
   return spots.filter(
     (spot) =>
       (type === 'all' || spot.type === type) &&
+      (obstacle === 'all' || spot.obstacles.includes(obstacle)) &&
       (normalize(spot.name).includes(needle) || normalize(spot.city).includes(needle)),
   )
 }
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180
 
-/** Parte de la fórmula del semiverseno: crece con la distancia, que es lo que hace falta para ordenar. */
-function haversine(a: Coordinates, b: Coordinates): number {
+const EARTH_RADIUS = 6_371_000
+
+/** Distancia en metros en línea recta (fórmula del semiverseno). */
+export function distanceBetween(a: Coordinates, b: Coordinates): number {
   const lat = Math.sin(radians(b.lat - a.lat) / 2)
   const lng = Math.sin(radians(b.lng - a.lng) / 2)
-  return lat * lat + Math.cos(radians(a.lat)) * Math.cos(radians(b.lat)) * lng * lng
+  const h = lat * lat + Math.cos(radians(a.lat)) * Math.cos(radians(b.lat)) * lng * lng
+  return 2 * EARTH_RADIUS * Math.asin(Math.min(1, Math.sqrt(h)))
+}
+
+export function formatDistance(metres: number): string {
+  const rounded = Math.round(metres / 10) * 10
+  if (rounded < 1000) return `${rounded} m`
+  const km = metres / 1000
+  return `${km.toFixed(km < 9.95 ? 1 : 0)} km`
 }
 
 export function sortByDistance(spots: readonly Spot[], center: Coordinates): Spot[] {
-  return [...spots].sort((a, b) => haversine(a, center) - haversine(b, center))
+  return [...spots].sort((a, b) => distanceBetween(a, center) - distanceBetween(b, center))
 }
 
 const isLatitude = (lat: unknown) => Number.isFinite(lat) && Math.abs(lat as number) <= 90
@@ -62,6 +73,8 @@ export function isSpot(value: unknown): value is Spot {
     ['id', 'name', 'city', 'country', 'description'].every((key) => typeof spot[key] === 'string') &&
     isLatitude(spot.lat) &&
     Number.isFinite(spot.lng) &&
+    Array.isArray(spot.obstacles) &&
+    spot.obstacles.every((obstacle) => Object.hasOwn(OBSTACLE_LABELS, String(obstacle))) &&
     Object.hasOwn(TYPE_LABELS, String(spot.type)) &&
     Object.hasOwn(STATUS_LABELS, String(spot.status)) &&
     (spot.source === 'curated' || spot.source === 'user')

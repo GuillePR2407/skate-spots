@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import SpotCard from './components/SpotCard'
 import SpotForm from './components/SpotForm'
 import SpotList from './components/SpotList'
@@ -8,7 +8,9 @@ import { START_CENTER } from './spots/curated'
 import { filterSpots, sortByDistance } from './spots/logic'
 import { browserStorage, createLocalRepository } from './spots/repository'
 import type { SpotRepository } from './spots/repository'
-import type { Coordinates, SpotDraft, TypeFilter } from './spots/types'
+import { readLinkedSpot, shareSpot, showInAddressBar } from './spotLink'
+import { NO_FILTERS } from './spots/types'
+import type { Coordinates, Spot, SpotDraft, SpotFilters } from './spots/types'
 import { useSpots } from './spots/useSpots'
 import { useTheme } from './theme'
 
@@ -21,48 +23,71 @@ const BROWSE: Mode = { kind: 'browse' }
 const localRepository = createLocalRepository(browserStorage)
 
 const emptyDraft = (lat: number, lng: number): SpotDraft => ({
-  name: '', city: '', country: '', lat, lng, type: 'street', status: 'active', description: '',
+  name: '', city: '', country: '', lat, lng, type: 'street', status: 'active', description: '', obstacles: [],
 })
 
 export default function App({ repository = localRepository }: { repository?: SpotRepository }) {
   const { spots, warning, loading, create, update, remove } = useSpots(repository)
   const { theme, toggle: toggleTheme } = useTheme()
   const [center, setCenter] = useState<Coordinates>(START_CENTER)
-  const [query, setQuery] = useState('')
-  const [type, setType] = useState<TypeFilter>('all')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const card = useRef<HTMLElement>(null)
+  const [filters, setFilters] = useState(NO_FILTERS)
+  // El id del enlace con el que se abrió la página, hasta que se use o se descarte.
+  const [linkedId, setLinkedId] = useState(readLinkedSpot)
+  const [selectedId, setSelectedId] = useState(linkedId)
   const [mode, setMode] = useState<Mode>(BROWSE)
   const [listOpen, setListOpen] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [dismissed, setDismissed] = useState<string | null>(null)
 
-  const visible = filterSpots(spots, query, type)
+  const visible = filterSpots(spots, filters)
   const selected = visible.find((spot) => spot.id === selectedId)
-  const message = notice ?? (warning !== dismissed ? warning : undefined)
+  const brokenLink = !loading && linkedId !== null && !spots.some((spot) => spot.id === linkedId)
+  const message =
+    notice ??
+    (brokenLink ? "Couldn't find that spot. It may have been removed." : undefined) ??
+    (warning !== dismissed ? warning : undefined)
 
-  function applyFilters(nextQuery: string, nextType: TypeFilter) {
-    setQuery(nextQuery)
-    setType(nextType)
-    if (!filterSpots(spots, nextQuery, nextType).some((spot) => spot.id === selectedId)) setSelectedId(null)
+  useEffect(() => showInAddressBar(selectedId), [selectedId])
+
+  function dismiss() {
+    if (notice) setNotice(null)
+    else if (brokenLink) select(null)
+    else setDismissed(warning ?? null)
   }
 
-  function select(id: string) {
+  function applyFilters(next: SpotFilters) {
+    setFilters(next)
+    if (!filterSpots(spots, next).some((spot) => spot.id === selectedId)) select(null)
+  }
+
+  function select(id: string | null) {
+    setLinkedId(null)
     setSelectedId(id)
-    setListOpen(false)
+    if (id !== null) setListOpen(false)
   }
 
   async function save(draft: SpotDraft, editingId?: string) {
     const spot = editingId ? await update(editingId, draft) : await create(draft)
-    setQuery('')
-    setType('all')
+    setFilters(NO_FILTERS)
     select(spot.id)
     setMode(BROWSE)
   }
 
+  async function share(spot: Spot) {
+    try {
+      return await shareSpot(spot)
+    } catch {
+      setNotice("Couldn't copy the link. You can copy it from the address bar.")
+      return false
+    }
+  }
+
   async function removeSelected(id: string) {
+    setLinkedId(null)
     try {
       await remove(id)
-      setSelectedId(null)
+      select(null)
     } catch {
       setNotice("Couldn't delete the spot. Your browser may be blocking storage.")
     }
@@ -74,6 +99,7 @@ export default function App({ repository = localRepository }: { repository?: Spo
         <SpotMap
           spots={visible}
           selectedId={selected?.id ?? null}
+          overlay={card}
           picking={mode.kind !== 'browse'}
           draft={mode.kind === 'form' ? mode.position : null}
           onSelect={select}
@@ -95,7 +121,7 @@ export default function App({ repository = localRepository }: { repository?: Spo
             <button
               type="button"
               aria-label="Dismiss notice"
-              onClick={() => (notice ? setNotice(null) : setDismissed(warning ?? null))}
+              onClick={dismiss}
             >
               <span aria-hidden="true">×</span>
             </button>
@@ -112,8 +138,10 @@ export default function App({ repository = localRepository }: { repository?: Spo
         {mode.kind === 'browse' && selected && (
           <SpotCard
             key={selected.id}
+            ref={card}
             spot={selected}
-            onClose={() => setSelectedId(null)}
+            onClose={() => select(null)}
+            onShare={() => share(selected)}
             onEdit={() => {
               const { id, source: _source, createdAt: _createdAt, ...initial } = selected
               setMode({ kind: 'form', initial, position: { lat: initial.lat, lng: initial.lng }, editingId: id })
@@ -153,11 +181,10 @@ export default function App({ repository = localRepository }: { repository?: Spo
             ) : (
               <SpotList
                 spots={sortByDistance(visible, center)}
-                query={query}
-                type={type}
+                center={center}
+                filters={filters}
                 selectedId={selected?.id ?? null}
-                onQueryChange={(next) => applyFilters(next, type)}
-                onTypeChange={(next) => applyFilters(query, next)}
+                onFiltersChange={applyFilters}
                 onSelect={select}
               />
             )}
@@ -167,7 +194,7 @@ export default function App({ repository = localRepository }: { repository?: Spo
                 className="primary add"
                 onClick={() => {
                   setListOpen(false)
-                  setSelectedId(null)
+                  select(null)
                   setMode({ kind: 'picking' })
                 }}
               >

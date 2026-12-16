@@ -1,5 +1,6 @@
 import L from 'leaflet'
-import { useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
+import type { RefObject } from 'react'
 import { MapContainer, Marker, TileLayer, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
 import { START_CENTER } from '../spots/curated'
 import type { Coordinates, Spot } from '../spots/types'
@@ -14,7 +15,9 @@ export interface SpotMapProps {
   draft: { lat: number; lng: number } | null
   onSelect(id: string): void
   onPick(lat: number, lng: number): void
-  /** Avisa al terminar cada movimiento, no durante el arrastre. */
+  /** Ficha que flota sobre el mapa y que en móvil tapa la parte de abajo. */
+  overlay: RefObject<HTMLElement | null>
+  /** Centro de la parte visible del mapa. Avisa al terminar cada movimiento, no durante el arrastre. */
   onCenterChange(center: Coordinates): void
   onLocateError(): void
 }
@@ -81,22 +84,48 @@ function DraftPin({ at, onMove }: { at: { lat: number; lng: number }; onMove(lat
   )
 }
 
-function Behavior({ selected, picking, onPick, onCenterChange, onLocateError }: {
+/** Píxeles tapados por abajo. En escritorio la ficha ocupa una esquina y no cuenta. */
+function coveredBottom(map: L.Map, overlay: HTMLElement | null): number {
+  if (!overlay) return 0
+  const area = map.getContainer().getBoundingClientRect()
+  const card = overlay.getBoundingClientRect()
+  if (card.width < area.width * 0.7) return 0
+  return Math.min(area.height, Math.max(0, area.bottom - card.top))
+}
+
+function Behavior({ selected, overlay, picking, onPick, onCenterChange, onLocateError }: {
   selected: Spot | undefined
+  overlay: RefObject<HTMLElement | null>
   picking: boolean
   onPick(lat: number, lng: number): void
   onCenterChange(center: Coordinates): void
   onLocateError(): void
 }) {
   const map = useMap()
+  // Lo que hay que mantener en el centro visible cuando el mapa cambia de tamaño.
+  const focus = useRef<Coordinates>(START_CENTER)
+
+  const reportCenter = useCallback(() => {
+    const { x, y } = map.getSize()
+    const { lat, lng } = map.containerPointToLatLng([x / 2, (y - coveredBottom(map, overlay.current)) / 2])
+    focus.current = { lat, lng }
+    onCenterChange({ lat, lng })
+  }, [map, overlay, onCenterChange])
+
+  const showAt = useCallback(
+    (target: Coordinates, zoom: number, animate: boolean) => {
+      const shift = coveredBottom(map, overlay.current) / 2
+      const center = map.unproject(map.project(target, zoom).add([0, shift]), zoom)
+      map.setView(center, zoom, { animate })
+    },
+    [map, overlay],
+  )
+
   useMapEvents({
     click: ({ latlng }) => {
       if (picking) onPick(latlng.lat, latlng.lng)
     },
-    moveend: () => {
-      const { lat, lng } = map.getCenter()
-      onCenterChange({ lat, lng })
-    },
+    moveend: reportCenter,
     locationerror: onLocateError,
   })
 
@@ -104,19 +133,29 @@ function Behavior({ selected, picking, onPick, onCenterChange, onLocateError }: 
   const lat = selected?.lat
   const lng = selected?.lng
   useEffect(() => {
-    if (id === undefined || lat === undefined || lng === undefined) return
+    if (id === undefined || lat === undefined || lng === undefined) {
+      // Al cerrarse la ficha cambia la parte visible aunque el mapa no se mueva.
+      reportCenter()
+      return
+    }
     const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     // En móvil el panel acaba de cerrarse: sin esto, Leaflet centraría con el tamaño viejo.
     map.invalidateSize({ pan: false })
-    map.setView([lat, lng], Math.max(map.getZoom(), SPOT_ZOOM), { animate })
-  }, [map, id, lat, lng])
+    showAt({ lat, lng }, Math.max(map.getZoom(), SPOT_ZOOM), animate)
+  }, [map, id, lat, lng, reportCenter, showAt])
 
   // El panel cambia de tamaño en móvil y Leaflet no lo detecta solo.
   useEffect(() => {
-    const observer = new ResizeObserver(() => map.invalidateSize())
+    const observer = new ResizeObserver(() => {
+      const { clientWidth, clientHeight } = map.getContainer()
+      if (map.getSize().equals([clientWidth, clientHeight])) return
+      const target = focus.current
+      map.invalidateSize({ pan: false })
+      showAt(target, map.getZoom(), false)
+    })
     observer.observe(map.getContainer())
     return () => observer.disconnect()
-  }, [map])
+  }, [map, showAt])
 
   return (
     <button
@@ -134,7 +173,7 @@ function Behavior({ selected, picking, onPick, onCenterChange, onLocateError }: 
 }
 
 export default function SpotMap(props: SpotMapProps) {
-  const { spots, selectedId, picking, draft, onSelect, onPick, onCenterChange, onLocateError } = props
+  const { spots, selectedId, overlay, picking, draft, onSelect, onPick, onCenterChange, onLocateError } = props
   return (
     <div className={picking ? 'map picking' : 'map'}>
       <MapContainer center={START_CENTER} zoom={START_ZOOM} minZoom={1} zoomSnap={0.25} worldCopyJump zoomControl={false}>
@@ -150,6 +189,7 @@ export default function SpotMap(props: SpotMapProps) {
         {draft && <DraftPin at={draft} onMove={onPick} />}
         <Behavior
           selected={spots.find((spot) => spot.id === selectedId)}
+          overlay={overlay}
           picking={picking}
           onPick={onPick}
           onCenterChange={onCenterChange}
