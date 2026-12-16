@@ -57,6 +57,27 @@ Hasta terminar los pasos 1 a 3, estas rutas responden 503 y la web sigue funcion
 6. **Cerrar lo que no se usa.** Desactiva la "Data API" de Supabase en su configuración: todo pasa por
    la nuestra.
 
+7. **Clave pública.** Copia la "Publishable key" de Supabase (empieza por `sb_publishable_`) en
+   `src/account/config.ts`. No es secreta: solo identifica la aplicación. La que empieza por
+   `sb_secret_` sí lo es y no se usa.
+
+## En la web
+
+- `src/account/` gestiona la sesión. La librería de Supabase solo se descarga al entrar o si ya hay sesión.
+- El botón "Sign in" aparece en local y en las versiones de prueba, pero no en la web publicada
+  (`HIDDEN_ON`, en `config.ts`).
+- `public/_headers` limita a qué servidores se conecta la web. Si se añade uno nuevo, hay que incluirlo.
+
+## Antes de abrir las cuentas al público
+
+Mientras sea un proyecto de portfolio, las cuentas son solo para pruebas propias: en Google, la app se
+queda en modo "Testing", que solo deja entrar a las cuentas añadidas en "Test users". Para abrirlas:
+
+1. Completar `docs/privacy-draft/` con un nombre y un email de contacto, pasarlo a `public/` y enlazarlo
+   desde `AccountPanel`. Al guardar datos de otras personas hay que informarles de quién los trata.
+2. Quitar `HYPERDRIVE_ACCOUNTS` de `previews`, en `wrangler.jsonc`.
+3. Publicar la app en Google y quitar `HIDDEN_ON`.
+
 ## Tarea programada
 
 Cada 6 horas se borran los usuarios que entraron con Google y no crearon la cuenta en 24 horas.

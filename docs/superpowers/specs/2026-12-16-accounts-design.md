@@ -99,7 +99,9 @@ Todas las rutas exigen sesión y responden con `Cache-Control: no-store`.
 - Solo se guarda en el navegador lo necesario para funcionar, sin analítica ni publicidad.
 - Esto no sustituye la opinión de un abogado.
 
-**Falta por decidir:** el nombre y el email de contacto que aparecerán en esa página. Serán públicos.
+**Cambio del 2026-12-16:** mientras sea un proyecto de portfolio no habrá página de privacidad ni
+contacto. Por eso las cuentas no se abren al público: el botón sigue oculto en la web publicada y solo
+se usan en pruebas propias. Los pasos para abrirlas están en [docs/accounts.md](../../accounts.md).
 
 ## Seguridad
 - Los tests comprueban en cada ruta que una cuenta no puede leer, cambiar ni borrar spots de otra.

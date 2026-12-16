@@ -1,0 +1,6 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.6; }
+body { max-width: 42rem; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+h1, h2 { line-height: 1.2; }
+h2 { margin-top: 2rem; font-size: 1.2rem; }
+li { margin: 0.4rem 0; }
+a { color: inherit; }
