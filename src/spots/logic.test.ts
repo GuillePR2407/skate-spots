@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest'
-import { filterSpots, isSpot, validateDraft } from './logic'
+import { filterSpots, isSpot, sortByDistance, validateDraft } from './logic'
 import type { Spot, SpotDraft } from './types'
 
 const draft: SpotDraft = {
-  name: 'Plaza', city: '', country: '', lat: 1, lng: 2, type: 'plaza', status: 'activo', description: '',
+  name: 'Plaza', city: '', country: '', lat: 1, lng: 2, type: 'plaza', status: 'active', description: '',
 }
 const macba: Spot = { ...draft, id: 'macba', name: 'MACBA', city: 'Barcelona', source: 'curated' }
 const malaga: Spot = { ...draft, id: 'm', name: 'Ruben Alcantara', city: 'Málaga', type: 'skatepark', source: 'user' }
@@ -20,10 +20,25 @@ describe('filterSpots', () => {
   test('sin filtros devuelve todo', () => expect(filterSpots(all, '', 'all')).toEqual(all))
 })
 
+describe('sortByDistance', () => {
+  const at = (id: string, lat: number, lng: number): Spot => ({ ...macba, id, lat, lng })
+  const ids = (spots: Spot[]) => spots.map((s) => s.id)
+
+  test('pone primero el más cercano y no altera la lista original', () => {
+    const spots = [at('lejos', 41.5, 2.3), at('cerca', 41.39, 2.17), at('medio', 41.41, 2.2)]
+    expect(ids(sortByDistance(spots, { lat: 41.387, lng: 2.17 }))).toEqual(['cerca', 'medio', 'lejos'])
+    expect(ids(spots)).toEqual(['lejos', 'cerca', 'medio'])
+  })
+  test('tiene en cuenta que un grado de longitud mide menos que uno de latitud', () =>
+    expect(ids(sortByDistance([at('norte', 60.8, 0), at('este', 60, 1)], { lat: 60, lng: 0 }))).toEqual(['este', 'norte']))
+  test('mide bien al cruzar el antimeridiano', () =>
+    expect(ids(sortByDistance([at('a', 0, 170), at('b', 0, -179)], { lat: 0, lng: 179 }))).toEqual(['b', 'a']))
+})
+
 describe('validateDraft', () => {
   test('rechaza un nombre con solo espacios', () =>
     expect(validateDraft({ ...draft, name: '   ' })).toEqual({
-      ok: false, errors: { name: 'Ponle un nombre al spot' },
+      ok: false, errors: { name: 'Give the spot a name' },
     }))
   test.each([[370, 10], [-190, 170], [180, -180], [2.17, 2.17]])('normaliza la longitud %d a %d', (lng, expected) => {
     const result = validateDraft({ ...draft, lng })

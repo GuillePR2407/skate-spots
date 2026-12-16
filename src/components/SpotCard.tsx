@@ -14,12 +14,12 @@ export default function SpotCard({ spot, onClose, onEdit, onDelete }: Props) {
   const place = [spot.city, spot.country].filter(Boolean).join(', ')
   return (
     <article className="card">
-      <button type="button" className="close" aria-label="Cerrar ficha" onClick={onClose}>
+      <button type="button" className="close" aria-label="Close details" onClick={onClose}>
         <span aria-hidden="true">×</span>
       </button>
       <h2>{spot.name}</h2>
       {place && <p className="place">{place}</p>}
-      <ul className="tags" aria-label="Tipo y estado">
+      <ul className="tags" aria-label="Type and status">
         <li>{TYPE_LABELS[spot.type]}</li>
         <li className={`status-${spot.status}`}>{STATUS_LABELS[spot.status]}</li>
       </ul>
@@ -27,21 +27,21 @@ export default function SpotCard({ spot, onClose, onEdit, onDelete }: Props) {
       {spot.source === 'user' &&
         (confirming ? (
           <div className="actions">
-            <p>¿Borrar este spot?</p>
+            <p>Delete this spot?</p>
             <button type="button" className="danger" onClick={onDelete}>
-              Sí, borrar
+              Yes, delete
             </button>
             <button type="button" onClick={() => setConfirming(false)}>
-              No, conservar
+              No, keep it
             </button>
           </div>
         ) : (
           <div className="actions">
             <button type="button" onClick={onEdit}>
-              Editar
+              Edit
             </button>
             <button type="button" onClick={() => setConfirming(true)}>
-              Borrar
+              Delete
             </button>
           </div>
         ))}

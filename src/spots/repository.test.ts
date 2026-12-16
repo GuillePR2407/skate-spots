@@ -3,8 +3,8 @@ import { BACKUP_KEY, STORAGE_KEY, createLocalRepository } from './repository'
 import type { Spot, SpotDraft } from './types'
 
 const draft: SpotDraft = {
-  name: 'Mi bordillo', city: 'Madrid', country: 'España', lat: 40.4, lng: -3.7,
-  type: 'street', status: 'activo', description: '',
+  name: 'Mi bordillo', city: 'Madrid', country: 'Spain', lat: 40.4, lng: -3.7,
+  type: 'street', status: 'active', description: '',
 }
 const fixed: Spot = { ...draft, id: 'macba', name: 'MACBA', source: 'curated' }
 const open = (storage: Storage = localStorage) => createLocalRepository(storage, [fixed])
@@ -51,6 +51,20 @@ describe('uso normal', () => {
     await two.create({ ...draft, name: 'Dos' })
     expect(await names()).toEqual(['MACBA', 'Uno', 'Dos'])
   })
+})
+
+describe('datos de versiones anteriores', () => {
+  test.each([['activo', 'active'], ['modificado', 'modified'], ['desaparecido', 'gone']])(
+    'traduce el estado %s a %s sin dar aviso',
+    async (old, current) => {
+      const { id } = await open().create(draft)
+      const [saved] = JSON.parse(localStorage.getItem(STORAGE_KEY)!)
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([{ ...saved, status: old }]))
+      const result = await open().list()
+      expect(result.warning).toBeUndefined()
+      expect(result.spots.find((s) => s.id === id)?.status).toBe(current)
+    },
+  )
 })
 
 describe('datos dañados', () => {

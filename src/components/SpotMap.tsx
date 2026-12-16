@@ -1,7 +1,8 @@
 import L from 'leaflet'
 import { useEffect, useMemo, useRef } from 'react'
 import { MapContainer, Marker, TileLayer, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
-import type { Spot } from '../spots/types'
+import { START_CENTER } from '../spots/curated'
+import type { Coordinates, Spot } from '../spots/types'
 import 'leaflet/dist/leaflet.css'
 
 export interface SpotMapProps {
@@ -13,24 +14,23 @@ export interface SpotMapProps {
   draft: { lat: number; lng: number } | null
   onSelect(id: string): void
   onPick(lat: number, lng: number): void
+  /** Avisa al terminar cada movimiento, no durante el arrastre. */
+  onCenterChange(center: Coordinates): void
   onLocateError(): void
 }
 
-const START_BOUNDS: L.LatLngBoundsLiteral = [
-  [28, -125],
-  [58, 26],
-]
+const START_ZOOM = 13
 const SPOT_ZOOM = 15
 
 function Pin({ spot, selected, onSelect }: { spot: Spot; selected: boolean; onSelect(id: string): void }) {
   const icon = useMemo(
     () =>
       L.divIcon({
-        className: ['deck', `deck-${spot.source}`, `deck-${spot.status}`, selected && 'deck-selected']
+        className: ['pin', `pin-${spot.source}`, `pin-${spot.status}`, selected && 'pin-selected']
           .filter(Boolean)
           .join(' '),
         html: '<span></span>',
-        iconSize: [28, 44],
+        iconSize: [32, 32],
       }),
     [spot.source, spot.status, selected],
   )
@@ -60,14 +60,14 @@ function Pin({ spot, selected, onSelect }: { spot: Spot; selected: boolean; onSe
   )
 }
 
-const DRAFT_ICON = L.divIcon({ className: 'deck deck-draft', html: '<span></span>', iconSize: [28, 44] })
+const DRAFT_ICON = L.divIcon({ className: 'pin pin-draft', html: '<span></span>', iconSize: [32, 32] })
 
 function DraftPin({ at, onMove }: { at: { lat: number; lng: number }; onMove(lat: number, lng: number): void }) {
   return (
     <Marker
       position={[at.lat, at.lng]}
       icon={DRAFT_ICON}
-      title="Posición del spot"
+      title="Spot position"
       draggable
       keyboard={false}
       zIndexOffset={2000}
@@ -81,16 +81,21 @@ function DraftPin({ at, onMove }: { at: { lat: number; lng: number }; onMove(lat
   )
 }
 
-function Behavior({ selected, picking, onPick, onLocateError }: {
+function Behavior({ selected, picking, onPick, onCenterChange, onLocateError }: {
   selected: Spot | undefined
   picking: boolean
   onPick(lat: number, lng: number): void
+  onCenterChange(center: Coordinates): void
   onLocateError(): void
 }) {
   const map = useMap()
   useMapEvents({
     click: ({ latlng }) => {
       if (picking) onPick(latlng.lat, latlng.lng)
+    },
+    moveend: () => {
+      const { lat, lng } = map.getCenter()
+      onCenterChange({ lat, lng })
     },
     locationerror: onLocateError,
   })
@@ -123,22 +128,22 @@ function Behavior({ selected, picking, onPick, onLocateError }: {
       }}
       onClick={() => map.locate({ setView: true, maxZoom: 14 })}
     >
-      Ubicarme
+      Locate me
     </button>
   )
 }
 
 export default function SpotMap(props: SpotMapProps) {
-  const { spots, selectedId, picking, draft, onSelect, onPick, onLocateError } = props
+  const { spots, selectedId, picking, draft, onSelect, onPick, onCenterChange, onLocateError } = props
   return (
     <div className={picking ? 'map picking' : 'map'}>
-      <MapContainer bounds={START_BOUNDS} minZoom={1} zoomSnap={0.25} worldCopyJump zoomControl={false}>
+      <MapContainer center={START_CENTER} zoom={START_ZOOM} minZoom={1} zoomSnap={0.25} worldCopyJump zoomControl={false}>
         <TileLayer
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           maxZoom={19}
-          attribution='&copy; colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         />
-        <ZoomControl position="topright" zoomInTitle="Acercar" zoomOutTitle="Alejar" />
+        <ZoomControl position="topright" zoomInTitle="Zoom in" zoomOutTitle="Zoom out" />
         {spots.map((spot) => (
           <Pin key={spot.id} spot={spot} selected={spot.id === selectedId} onSelect={onSelect} />
         ))}
@@ -147,6 +152,7 @@ export default function SpotMap(props: SpotMapProps) {
           selected={spots.find((spot) => spot.id === selectedId)}
           picking={picking}
           onPick={onPick}
+          onCenterChange={onCenterChange}
           onLocateError={onLocateError}
         />
       </MapContainer>

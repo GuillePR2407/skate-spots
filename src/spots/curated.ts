@@ -1,161 +1,158 @@
-import type { Spot } from './types'
+import type { Coordinates, Spot } from './types'
+
+/** Centro del mapa al abrir la aplicación: el casco antiguo de Barcelona. */
+export const START_CENTER: Coordinates = { lat: 41.3874, lng: 2.1686 }
 
 /** Fuentes de cada spot en docs/spot-sources.md. */
 export const CURATED_SPOTS: readonly Spot[] = [
   {
-    id: 'macba', name: 'MACBA', city: 'Barcelona', country: 'España',
-    lat: 41.38276, lng: 2.16707, type: 'plaza', status: 'activo', source: 'curated',
+    id: 'macba', name: 'MACBA', city: 'Barcelona', country: 'Spain',
+    lat: 41.38276, lng: 2.16707, type: 'plaza', status: 'modified', source: 'curated',
     description:
-      'La plaza del museo de arte contemporáneo, con suelo liso y bordillos de granito. Uno de los spots más icónicos del mundo.',
+      'The most famous street spot in the city: smooth ground, one long ledge and the Big 3 steps. Works on the museum extension have fenced off part of the square, so check what is open.',
   },
   {
-    id: 'southbank', name: 'Southbank Undercroft', city: 'Londres', country: 'Reino Unido',
-    lat: 51.50666, lng: -0.11657, type: 'street', status: 'activo', source: 'curated',
+    id: 'universitat', name: 'Plaça de la Universitat', city: 'Barcelona', country: 'Spain',
+    lat: 41.38566, lng: 2.16394, type: 'plaza', status: 'active', source: 'curated',
     description:
-      'Bajo el Queen Elizabeth Hall, considerado la cuna del skate británico. Los skaters frenaron el plan de convertirlo en locales comerciales.',
+      'Three long granite ledges back to back on very smooth ground, a short push from MACBA. People sit on the ledges during the day, so go early.',
   },
   {
-    id: 'love-park', name: 'LOVE Park', city: 'Filadelfia', country: 'Estados Unidos',
-    lat: 39.95415, lng: -75.16574, type: 'plaza', status: 'modificado', source: 'curated',
+    id: 'sants', name: 'Sants Station', city: 'Barcelona', country: 'Spain',
+    lat: 41.37993, lng: 2.14166, type: 'plaza', status: 'modified', source: 'curated',
     description:
-      'Leyenda de los 90 y los 2000. Se demolió y reconstruyó en 2016, y perdió el Fountain Gap y sus elementos patinables.',
+      'Closed for works. Skaters used this square for more than 40 years, until it was fenced off and their obstacles removed. The city has promised them space in the new square.',
   },
   {
-    id: 'fdr', name: 'FDR Skatepark', city: 'Filadelfia', country: 'Estados Unidos',
-    lat: 39.89893, lng: -75.1795, type: 'diy', status: 'activo', source: 'curated',
+    id: 'espanya-industrial', name: "Parc de l'Espanya Industrial", city: 'Barcelona', country: 'Spain',
+    lat: 41.37775, lng: 2.14092, type: 'street', status: 'active', source: 'curated',
     description:
-      'Parque de hormigón hecho por skaters para skaters, bajo la autopista, en el sur de la ciudad.',
+      'Across the road from Sants Station: white ledges and a water gap around the big metal dragon slide.',
   },
   {
-    id: 'burnside', name: 'Burnside Skatepark', city: 'Portland', country: 'Estados Unidos',
-    lat: 45.52298, lng: -122.66344, type: 'diy', status: 'activo', source: 'curated',
+    id: 'paral-lel', name: 'Paral·lel (Tres Xemeneies)', city: 'Barcelona', country: 'Spain',
+    lat: 41.37433, lng: 2.17211, type: 'plaza', status: 'active', source: 'curated',
     description:
-      'Empezado sin permiso en Halloween de 1990 bajo el puente de Burnside. Pionero de los skateparks DIY.',
+      'Classic plaza under the three chimneys, with manual pads, ledges, stairs and graffiti walls. Remodelled over the years, still a regular meeting point.',
   },
   {
-    id: 'venice', name: 'Venice Beach Skatepark', city: 'Los Ángeles', country: 'Estados Unidos',
-    lat: 33.9871, lng: -118.4755, type: 'skatepark', status: 'activo', source: 'curated',
+    id: 'auditori', name: "L'Auditori Bank", city: 'Barcelona', country: 'Spain',
+    lat: 41.39854, lng: 2.18566, type: 'street', status: 'active', source: 'curated',
     description:
-      'Bowls, escaleras y barandillas junto a la playa, en uno de los barrios clave en la historia del skate.',
+      'Bank and ledge next to the concert hall. The ledge has skate stoppers, which some people grind like a rail.',
   },
   {
-    id: 'embarcadero', name: 'Embarcadero (EMB)', city: 'San Francisco', country: 'Estados Unidos',
-    lat: 37.7949, lng: -122.39495, type: 'plaza', status: 'modificado', source: 'curated',
+    id: 'arc-de-triomf', name: 'Arc de Triomf', city: 'Barcelona', country: 'Spain',
+    lat: 41.39104, lng: 2.18064, type: 'street', status: 'active', source: 'curated',
     description:
-      'Epicentro del street moderno a principios de los 90. En 2026 comenzó el desmontaje de su fuente Vaillancourt.',
+      'The wide promenade by the arch, popular for flatground and longboarding.',
   },
   {
-    id: 'pier-7', name: 'Pier 7', city: 'San Francisco', country: 'Estados Unidos',
-    lat: 37.79944, lng: -122.39553, type: 'street', status: 'activo', source: 'curated',
+    id: 'ciutadella', name: 'Ciutadella Skateplaza', city: 'Barcelona', country: 'Spain',
+    lat: 41.38531, lng: 2.18653, type: 'plaza', status: 'active', source: 'curated',
     description:
-      'Clásico del street técnico de finales de los 90. Recuperado por los skaters en 2021, al desaparecer las barreras que lo bloqueaban.',
+      'Legal skate plaza beside Ciutadella Park, built like a street spot with flat ground and long black granite ledges.',
   },
   {
-    id: 'wallenberg', name: 'Wallenberg Set', city: 'San Francisco', country: 'Estados Unidos',
-    lat: 37.78014, lng: -122.44664, type: 'street', status: 'activo', source: 'curated',
+    id: 'barceloneta-bank', name: 'Barceloneta Bank', city: 'Barcelona', country: 'Spain',
+    lat: 41.38082, lng: 2.18587, type: 'street', status: 'active', source: 'curated',
     description:
-      'Cuatro escalones enormes: 1,34 m de alto y 5 m de largo. Andrew Reynolds bajó aquí el primer frontside flip en 2004.',
+      "Grindable ledges right outside the Museu d'Història de Catalunya, by the old port.",
   },
   {
-    id: 'hubba-hideout', name: 'Hubba Hideout', city: 'San Francisco', country: 'Estados Unidos',
-    lat: 37.795632, lng: -122.397826, type: 'street', status: 'desaparecido', source: 'curated',
+    id: 'odissea', name: "Plaça de l'Odissea Volcanoes", city: 'Barcelona', country: 'Spain',
+    lat: 41.37596, lng: 2.183, type: 'street', status: 'active', source: 'curated',
     description:
-      'Sus bordes inclinados dieron nombre a todas las "hubbas" del mundo. Demolido en enero de 2011.',
+      'Smooth brick volcanoes near the Aquarium, in the old port.',
   },
   {
-    id: 'hollywood-high', name: 'Hollywood High 16', city: 'Los Ángeles', country: 'Estados Unidos',
-    lat: 34.09945, lng: -118.34008, type: 'street', status: 'activo', source: 'curated',
+    id: 'hotel-w', name: 'Hotel W (Hotel Vela)', city: 'Barcelona', country: 'Spain',
+    lat: 41.36757, lng: 2.18967, type: 'street', status: 'active', source: 'curated',
     description:
-      'Las 16 escaleras del instituto Hollywood High, protagonistas de muchísimos vídeos.',
+      'Ledges and wave-like transitions by the sea, next to the sail-shaped hotel at the end of Barceloneta.',
   },
   {
-    id: 'el-toro', name: 'El Toro 20', city: 'Lake Forest', country: 'Estados Unidos',
-    lat: 33.63697, lng: -117.68775, type: 'street', status: 'desaparecido', source: 'curated',
+    id: 'barceloneta-seafront', name: 'Barceloneta Seafront', city: 'Barcelona', country: 'Spain',
+    lat: 41.37933, lng: 2.19297, type: 'street', status: 'active', source: 'curated',
     description:
-      'Veinte escaleras reservadas a los más valientes. Se derribaron en 2019.',
+      'Smooth beachside promenade for cruising. Best at sunrise or sunset, when it is less crowded.',
   },
   {
-    id: 'carlsbad-gap', name: 'Carlsbad Gap', city: 'Carlsbad', country: 'Estados Unidos',
-    lat: 33.162614, lng: -117.328878, type: 'street', status: 'desaparecido', source: 'curated',
+    id: 'picnic-diy', name: 'Picnic DIY', city: 'Barcelona', country: 'Spain',
+    lat: 41.39485, lng: 2.20375, type: 'diy', status: 'active', source: 'curated',
     description:
-      "El gap más famoso del sur de California, presente en Tony Hawk's Pro Skater 2. Desapareció en febrero de 2012.",
+      'Built by skaters in an old paddling pool in Poblenou: ledges, manual pads, pole jams and tight quarter pipes that change over time.',
   },
   {
-    id: 'brooklyn-banks', name: 'Brooklyn Banks', city: 'Nueva York', country: 'Estados Unidos',
-    lat: 40.70995, lng: -74.00144, type: 'street', status: 'modificado', source: 'curated',
+    id: 'mar-bella', name: 'Mar Bella Skatepark', city: 'Barcelona', country: 'Spain',
+    lat: 41.39806, lng: 2.21026, type: 'skatepark', status: 'active', source: 'curated',
     description:
-      'Las rampas de ladrillo bajo el puente de Brooklyn. Los Big Banks reabrieron en junio de 2025 tras 15 años cerrados.',
+      'Nearly 3,000 m² on the beachfront, with a street area, a snake run and bowls of different depths. It gets busy, and sand can make it slippery.',
   },
   {
-    id: 'tompkins', name: 'Tompkins Square Park', city: 'Nueva York', country: 'Estados Unidos',
-    lat: 40.726389, lng: -73.981667, type: 'street', status: 'activo', source: 'curated',
+    id: 'forum-skatepark', name: 'Fòrum Skatepark', city: 'Barcelona', country: 'Spain',
+    lat: 41.40745, lng: 2.22051, type: 'skatepark', status: 'active', source: 'curated',
     description:
-      'El "TF": una explanada de asfalto donde entrenan generaciones de skaters. La comunidad logró salvarla con más de 30.000 firmas.',
+      'Concrete park by the sea, with an open bowl, a bank with a ledge, and rails.',
   },
   {
-    id: 'freedom-plaza', name: 'Freedom Plaza (Pulaski)', city: 'Washington D. C.', country: 'Estados Unidos',
-    lat: 38.895833, lng: -77.030722, type: 'plaza', status: 'activo', source: 'curated',
+    id: 'forum-plaza', name: 'Fòrum Plaza', city: 'Barcelona', country: 'Spain',
+    lat: 41.41092, lng: 2.22203, type: 'plaza', status: 'active', source: 'curated',
     description:
-      'Bordillos de mármol junto a Pennsylvania Avenue. Patinar está prohibido, pero sigue siendo el corazón del skate local.',
+      'Huge open plaza with white ledges, stairs and a ledge to wallride. It hosts big festivals, so check that it is open.',
   },
   {
-    id: 'kona', name: 'Kona Skatepark', city: 'Jacksonville', country: 'Estados Unidos',
-    lat: 30.323, lng: -81.565, type: 'skatepark', status: 'activo', source: 'curated',
+    id: 'forum-waves', name: 'Port Fòrum Waves', city: 'Sant Adrià de Besòs', country: 'Spain',
+    lat: 41.41231, lng: 2.23014, type: 'street', status: 'active', source: 'curated',
     description:
-      'Abierto en los 70, es el skatepark comercial más antiguo del mundo que sigue en pie.',
+      'Undulating waves of paving by the marina, best with soft wheels.',
   },
   {
-    id: 'peace-park', name: 'Peace Park', city: 'Montreal', country: 'Canadá',
-    lat: 45.5094, lng: -73.5622, type: 'plaza', status: 'activo', source: 'curated',
+    id: 'les-corts', name: 'Àurea Cuadrado (Les Corts)', city: 'Barcelona', country: 'Spain',
+    lat: 41.37721, lng: 2.10921, type: 'skatepark', status: 'active', source: 'curated',
     description:
-      'Bloques largos de granito en pleno centro. El skate es legal aquí de forma permanente desde 2015.',
+      'Street-style park under an overpass, with benches, stairs, flats and ramps. Shaded, and usually quieter than the central spots.',
   },
   {
-    id: 'vancouver-plaza', name: 'Vancouver Skate Plaza', city: 'Vancouver', country: 'Canadá',
-    lat: 49.27718, lng: -123.10249, type: 'skatepark', status: 'activo', source: 'curated',
+    id: 'via-favencia', name: 'Via Favència (Guineueta)', city: 'Barcelona', country: 'Spain',
+    lat: 41.44325, lng: 2.17093, type: 'skatepark', status: 'active', source: 'curated',
     description:
-      'Construida en 2004, fue el primer skatepark con diseño de plaza de street.',
+      'Transition paradise in Nou Barris: three bowls, a long snake run and a street zone with ledges and rails.',
   },
   {
-    id: 'stalin-plaza', name: 'Stalin Plaza', city: 'Praga', country: 'Chequia',
-    lat: 50.094741, lng: 14.415935, type: 'plaza', status: 'activo', source: 'curated',
+    id: 'baro-de-viver', name: 'Baró de Viver (Trinitat)', city: 'Barcelona', country: 'Spain',
+    lat: 41.4499, lng: 2.19981, type: 'skatepark', status: 'active', source: 'curated',
     description:
-      'El pedestal del antiguo monumento a Stalin, hoy bajo el metrónomo de Letná, con vistas a toda la ciudad.',
+      'Beginner-friendly park below the Trinitat interchange, with banks, rails, manual pads and smooth, flowing concrete.',
   },
   {
-    id: 'republique', name: 'Place de la République', city: 'París', country: 'Francia',
-    lat: 48.86754, lng: 2.36396, type: 'plaza', status: 'activo', source: 'curated',
+    id: 'la-marina', name: 'La Marina Skatepark', city: 'Barcelona', country: 'Spain',
+    lat: 41.35649, lng: 2.1407, type: 'skatepark', status: 'active', source: 'curated',
     description:
-      'Gran plaza peatonal de suelo liso desde 2013, con módulos de skate permanentes desde 2018.',
+      'Opened in 2019, 3,000 m² for all levels: a large street section with stairs, rails and hubbas, and a bowl with a spine. Good lights at night.',
   },
   {
-    id: 'le-dome', name: 'Le Dôme (Palais de Tokyo)', city: 'París', country: 'Francia',
-    lat: 48.86408, lng: 2.29713, type: 'plaza', status: 'activo', source: 'curated',
+    id: 'agora', name: 'Skate Agora', city: 'Badalona', country: 'Spain',
+    lat: 41.45666, lng: 2.26192, type: 'skatepark', status: 'active', source: 'curated',
     description:
-      'El patio de mármol del museo, punto de encuentro del skate parisino desde finales de los 90.',
+      'Street plaza opposite the beach, 5,000 m², designed by California Skateparks and opened in 2015. Hubbas, rails and quarter pipes.',
   },
   {
-    id: 'prado', name: 'Bowl du Prado', city: 'Marsella', country: 'Francia',
-    lat: 43.25188, lng: 5.37462, type: 'bowl', status: 'activo', source: 'curated',
+    id: 'can-zam', name: 'Can Zam Skatepark', city: 'Santa Coloma de Gramenet', country: 'Spain',
+    lat: 41.45416, lng: 2.20262, type: 'skatepark', status: 'active', source: 'curated',
     description:
-      'Construido en 1991 junto al mar, es uno de los bowls más influyentes de Europa.',
+      'Concrete skatepark on Avinguda Pallaresa, across the river from Baró de Viver.',
   },
   {
-    id: 'landhausplatz', name: 'Landhausplatz', city: 'Innsbruck', country: 'Austria',
-    lat: 47.26359, lng: 11.39611, type: 'plaza', status: 'activo', source: 'curated',
+    id: 'cornella', name: 'Cornellà Skatepark', city: 'Cornellà de Llobregat', country: 'Spain',
+    lat: 41.3575, lng: 2.07163, type: 'skatepark', status: 'active', source: 'curated',
     description:
-      'El "Landi": una plaza ondulada de hormigón en pleno centro. No se puede patinar en las escaleras del monumento.',
+      'Street course that flows around a central transition area, with a vert wall and very smooth ledges.',
   },
   {
-    id: 'stapelbadden', name: 'Stapelbäddsparken', city: 'Malmö', country: 'Suecia',
-    lat: 55.613462, lng: 12.983972, type: 'skatepark', status: 'activo', source: 'curated',
+    id: 'el-prat', name: 'El Prat Skatepark', city: 'El Prat de Llobregat', country: 'Spain',
+    lat: 41.32771, lng: 2.08867, type: 'skatepark', status: 'active', source: 'curated',
     description:
-      'Enorme parque de hormigón en un antiguo astillero, levantado por la ciudad y la asociación Bryggeriet.',
-  },
-  {
-    id: 'ndk', name: 'Plaza del NDK', city: 'Sofía', country: 'Bulgaria',
-    lat: 42.684722, lng: 23.318889, type: 'plaza', status: 'activo', source: 'curated',
-    description:
-      'La explanada del Palacio Nacional de Cultura, incluida por Red Bull entre los mejores spots del mundo.',
+      'Over 2,000 m² in Jardins de la Ribera: a competition-style street course, a large bowl and space for beginners.',
   },
 ]

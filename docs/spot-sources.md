@@ -1,37 +1,40 @@
-# Fuentes de los spots famosos
+# Fuentes de los spots de Barcelona
 
 Consultadas el 2026-12-16. La primera fuente de cada fila es la de las coordenadas.
 
-- En institutos, parques y edificios grandes, el punto marca el recinto, no el obstáculo exacto
-  (Hollywood High, El Toro, Carlsbad, Tompkins, Le Dôme y NDK).
-- "Activo" significa que las fuentes no indican cambios ni cierre. No se ha comprobado sobre el terreno.
+- En plazas, parques y edificios grandes, el punto marca el recinto, no el obstáculo exacto
+  (por ejemplo L'Auditori, Parc de l'Espanya Industrial, Fòrum y Barceloneta). En Port Fòrum
+  Waves marca el puerto.
+- "Active" significa que las fuentes no indican cambios ni cierre. No se ha comprobado sobre el terreno.
+- Sants está cerrado por obras y MACBA, parcialmente vallado. Conviene revisarlos en 2027.
+- Can Zam solo tiene como fuente OpenStreetMap. En Cornellà, OpenStreetMap no da nombre a la pista;
+  se ha identificado por su cercanía al Carrer de Sevilla, que es la dirección que da la otra fuente.
 - Coordenadas de OpenStreetMap: © colaboradores de OpenStreetMap, licencia ODbL.
 
 | id | Spot | Fuentes |
 |---|---|---|
-| macba | MACBA | <https://www.openstreetmap.org/way/20472324> <https://en.wikipedia.org/wiki/Barcelona_Museum_of_Contemporary_Art> |
-| southbank | Southbank Undercroft | <https://www.openstreetmap.org/way/246278864> <https://en.wikipedia.org/wiki/Southbank_Centre> |
-| love-park | LOVE Park | <https://www.openstreetmap.org/way/50171181> <https://en.wikipedia.org/wiki/Love_Park> |
-| fdr | FDR Skatepark | <https://www.openstreetmap.org/way/1227292596> <https://en.wikipedia.org/wiki/FDR_Skatepark> |
-| burnside | Burnside Skatepark | <https://www.openstreetmap.org/way/142991279> <https://en.wikipedia.org/wiki/Burnside_Skatepark> |
-| venice | Venice Beach Skatepark | <https://en.wikipedia.org/wiki/Venice_Beach_Skatepark> |
-| embarcadero | Embarcadero (EMB) | <https://www.openstreetmap.org/way/27146063> <https://en.wikipedia.org/wiki/Embarcadero_Plaza> <https://abc7news.com/post/san-francisco-starts-4-million-removal-controversial-vaillancourt-fountain-embarcadero-plaza/18981318/> |
-| pier-7 | Pier 7 | <https://www.openstreetmap.org/way/23605169> <https://www.jenkemmag.com/home/2021/10/06/resurrection-san-franciscos-pier-7/> <https://sfstandard.com/2026/07/13/san-francisco-embraces-skateboarding/> |
-| wallenberg | Wallenberg Set | <https://en.wikipedia.org/wiki/Wallenberg_Set> |
-| hubba-hideout | Hubba Hideout | <https://en.wikipedia.org/wiki/Hubba_Hideout> |
-| hollywood-high | Hollywood High 16 | <https://www.openstreetmap.org/way/30819680> <https://en.wikipedia.org/wiki/Hollywood_High_School> |
-| el-toro | El Toro 20 | <https://www.openstreetmap.org/way/344547107> <https://en.wikipedia.org/wiki/El_Toro_High_School> <https://richstile.blogspot.com/2019/06/historic-el-toro-20-stair-removed.html> |
-| carlsbad-gap | Carlsbad Gap | <https://en.wikipedia.org/wiki/Carlsbad_High_School_(California)> |
-| brooklyn-banks | Brooklyn Banks | <https://en.wikipedia.org/wiki/Brooklyn_Banks> |
-| tompkins | Tompkins Square Park | <https://en.wikipedia.org/wiki/Tompkins_Square_Park> |
-| freedom-plaza | Freedom Plaza (Pulaski) | <https://en.wikipedia.org/wiki/Freedom_Plaza> |
-| kona | Kona Skatepark | <https://en.wikipedia.org/wiki/Kona_Skatepark> |
-| peace-park | Peace Park | <https://en.wikipedia.org/wiki/Peace_Park_(Montreal)> |
-| vancouver-plaza | Vancouver Skate Plaza | <https://www.openstreetmap.org/way/401708838> <https://en.wikipedia.org/wiki/Vancouver_Skate_Plaza> |
-| stalin-plaza | Stalin Plaza | <https://www.openstreetmap.org/way/455283559> <https://en.wikipedia.org/wiki/Stalin_Monument_(Prague)> |
-| republique | Place de la République | <https://www.openstreetmap.org/way/450130138> <https://www.paris.fr/pages/1-lieu-3-histoires-les-modules-de-skate-de-la-place-de-la-republique-31489> |
-| le-dome | Le Dôme (Palais de Tokyo) | <https://en.wikipedia.org/wiki/Palais_de_Tokyo> <https://skatevideosite.com/locations/le-dome-paris> |
-| prado | Bowl du Prado | <https://www.openstreetmap.org/way/127298335> <https://www.redbull.com/au-en/best-skateparks-europe> |
-| landhausplatz | Landhausplatz | <https://www.openstreetmap.org/relation/9911080> <https://www.innsbruck.info/blog/en/events/landhausplatz-open-skateboarding-competition/> <https://www.meinbezirk.at/innsbruck/c-regionauten-community/die-skater-szene-will-den-landhausplatz-wieder-ganz-fuer-sich-haben_a8819812> |
-| stapelbadden | Stapelbäddsparken | <https://www.openstreetmap.org/way/96744343> <https://en.wikipedia.org/wiki/Stapelb%C3%A4ddsparken> |
-| ndk | Plaza del NDK | <https://en.wikipedia.org/wiki/National_Palace_of_Culture> <https://www.redbull.com/gb-en/worlds-greatest-skate-spots> |
+| macba | MACBA | <https://www.openstreetmap.org/way/20472324> <https://www.hostelworld.com/blog/best-places-skating-barcelona/> <https://livetheworld.com/post/the-barcelona-skate-scene-overview-hjfh> |
+| universitat | Plaça de la Universitat | <https://www.openstreetmap.org/way/20474085> <https://barcelonanavigator.com/barcelona-skateboarding-guide/> <https://livetheworld.com/post/the-barcelona-skate-scene-overview-hjfh> |
+| sants | Sants Station | <https://www.openstreetmap.org/relation/16228509> <https://beteve.cat/societat/patinadors-placa-paisos-catalans-volen-anar-can-batllo/> <https://www.hostelworld.com/blog/best-places-skating-barcelona/> |
+| espanya-industrial | Parc de l'Espanya Industrial | <https://www.openstreetmap.org/way/18593605> <https://livetheworld.com/post/the-barcelona-skate-scene-overview-hjfh> |
+| paral-lel | Paral·lel (Tres Xemeneies) | <https://www.openstreetmap.org/way/153691251> <https://www.santjordihostels.com/skateboarding-spots-in-barcelona/> <https://www.espn.com/espnw/news-commentary/story/_/id/9260136/home-world-best-skateboarding-global-x-games-stop> |
+| auditori | L'Auditori Bank | <https://www.openstreetmap.org/relation/4123031> <https://livetheworld.com/post/the-barcelona-skate-scene-overview-hjfh> |
+| arc-de-triomf | Arc de Triomf | <https://www.openstreetmap.org/way/377875377> <https://www.salir.com/los-mejores-skatepark-en-barcelona-498.html> <https://www.equinoxmagazine.fr/?p=69745> |
+| ciutadella | Ciutadella Skateplaza | <https://www.openstreetmap.org/way/861069706> <https://barcelonanavigator.com/barcelona-skateboarding-guide/> <https://www.trucksandfins.com/en/whats-new/the-barcelona-bucket-list-10-essential-skateparks-part-1/15540> |
+| barceloneta-bank | Barceloneta Bank | <https://www.openstreetmap.org/node/6742154244> <https://travelswithbibi.com/the-complete-guide-to-barcelona-skateboarding/> |
+| odissea | Plaça de l'Odissea Volcanoes | <https://www.openstreetmap.org/way/132418434> <https://travelswithbibi.com/the-complete-guide-to-barcelona-skateboarding/> |
+| hotel-w | Hotel W (Hotel Vela) | <https://www.openstreetmap.org/relation/21282016> <https://www.espn.com/espnw/news-commentary/story/_/id/9260136/home-world-best-skateboarding-global-x-games-stop> <https://travelswithbibi.com/the-complete-guide-to-barcelona-skateboarding/> |
+| barceloneta-seafront | Barceloneta Seafront | <https://www.openstreetmap.org/relation/7333373> <https://www.hostelworld.com/blog/best-places-skating-barcelona/> |
+| picnic-diy | Picnic DIY | <https://www.openstreetmap.org/way/1033559359> <https://www.trucksandfins.com/en/whats-new/the-barcelona-bucket-list-10-essential-skateparks-part-1/15540> |
+| mar-bella | Mar Bella Skatepark | <https://www.openstreetmap.org/way/240502594> <https://ajuntament.barcelona.cat/esports/en/sport-public-spaces/urban-sports-parks> <https://www.trucksandfins.com/en/whats-new/the-barcelona-bucket-list-10-essential-skateparks-part-1/15540> |
+| forum-skatepark | Fòrum Skatepark | <https://www.openstreetmap.org/way/240501943> <https://barcelonanavigator.com/barcelona-skateboarding-guide/> |
+| forum-plaza | Fòrum Plaza | <https://www.openstreetmap.org/relation/21798868> <https://livetheworld.com/post/the-barcelona-skate-scene-overview-hjfh> <https://www.santjordihostels.com/skateboarding-spots-in-barcelona/> |
+| forum-waves | Port Fòrum Waves | <https://www.openstreetmap.org/way/354250119> <https://travelswithbibi.com/the-complete-guide-to-barcelona-skateboarding/> <https://livetheworld.com/post/the-barcelona-skate-scene-overview-hjfh> |
+| les-corts | Àurea Cuadrado (Les Corts) | <https://www.openstreetmap.org/way/967958631> <https://ajuntament.barcelona.cat/esports/en/sport-public-spaces/urban-sports-parks> <https://www.salir.com/los-mejores-skatepark-en-barcelona-498.html> |
+| via-favencia | Via Favència (Guineueta) | <https://www.openstreetmap.org/way/170963804> <https://ajuntament.barcelona.cat/esports/en/sport-public-spaces/urban-sports-parks> <https://www.trucksandfins.com/en/whats-new/the-barcelona-bucket-list-10-essential-skateparks-part-1/15540> |
+| baro-de-viver | Baró de Viver (Trinitat) | <https://www.openstreetmap.org/way/480615759> <https://ajuntament.barcelona.cat/esports/en/sport-public-spaces/urban-sports-parks> <https://www.trucksandfins.com/en/whats-new/the-barcelona-bucket-list-10-essential-skateparks-part-1/15540> |
+| la-marina | La Marina Skatepark | <https://www.openstreetmap.org/way/729324520> <https://ajuntament.barcelona.cat/esports/en/sport-public-spaces/urban-sports-parks> <https://www.trucksandfins.com/en/whats-new/the-barcelona-bucket-list-10-essential-skateparks-part-1/15540> |
+| agora | Skate Agora | <https://www.openstreetmap.org/way/385032938> <https://barcelonanavigator.com/barcelona-skateboarding-guide/> |
+| can-zam | Can Zam Skatepark | <https://www.openstreetmap.org/way/439818509> |
+| cornella | Cornellà Skatepark | <https://www.openstreetmap.org/way/1085212686> <https://www.trucksandfins.com/en/whats-new/the-barcelona-bucket-list-10-essential-skateparks-part-1/15540> |
+| el-prat | El Prat Skatepark | <https://www.openstreetmap.org/way/295073876> <https://www.trucksandfins.com/en/whats-new/the-barcelona-bucket-list-10-essential-skateparks-part-1/15540> |

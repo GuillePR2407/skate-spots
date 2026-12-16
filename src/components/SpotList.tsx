@@ -12,7 +12,7 @@ interface Props {
 }
 
 const FILTERS: [TypeFilter, string][] = [
-  ['all', 'Todos'],
+  ['all', 'All'],
   ...(Object.entries(TYPE_LABELS) as [SpotType, string][]),
 ]
 
@@ -23,12 +23,12 @@ export default function SpotList(props: Props) {
       <input
         className="search"
         type="search"
-        aria-label="Buscar spot o ciudad"
-        placeholder="Buscar spot o ciudad"
+        aria-label="Search spot or city"
+        placeholder="Search spot or city"
         value={query}
         onChange={(event) => onQueryChange(event.target.value)}
       />
-      <div className="filters" role="group" aria-label="Filtrar por tipo">
+      <div className="filters" role="group" aria-label="Filter by type">
         {FILTERS.map(([value, label]) => (
           <button
             key={value}
@@ -45,7 +45,7 @@ export default function SpotList(props: Props) {
         {spots.length === 1 ? '1 spot' : `${spots.length} spots`}
       </p>
       {spots.length === 0 ? (
-        <p className="empty">No hay spots con esa búsqueda</p>
+        <p className="empty">No spots match your search</p>
       ) : (
         <ul className="rows">
           {spots.map((spot) => (
@@ -57,7 +57,7 @@ export default function SpotList(props: Props) {
                 onClick={() => onSelect(spot.id)}
               >
                 <span className="row-name">{spot.name}</span>
-                <span className="row-place">{spot.city || 'Sin ciudad'}</span>
+                <span className="row-place">{spot.city || 'No city'}</span>
               </button>
             </li>
           ))}

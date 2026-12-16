@@ -23,7 +23,7 @@ test('usa el singular con uno', () => {
 })
 test('explica que no hay resultados', () => {
   setup({ spots: [] })
-  expect(screen.getByText('No hay spots con esa búsqueda')).toBeInTheDocument()
+  expect(screen.getByText('No spots match your search')).toBeInTheDocument()
 })
 test('avisa del spot elegido', async () => {
   const props = setup()
@@ -33,12 +33,12 @@ test('avisa del spot elegido', async () => {
 test('marca el filtro activo y avisa al cambiarlo', async () => {
   const props = setup({ type: 'plaza' })
   expect(screen.getByRole('button', { name: 'Plaza' })).toHaveAttribute('aria-pressed', 'true')
-  expect(screen.getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'false')
+  expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false')
   await userEvent.click(screen.getByRole('button', { name: 'DIY' }))
   expect(props.onTypeChange).toHaveBeenCalledWith('diy')
 })
 test('avisa de lo que se escribe', async () => {
   const props = setup()
-  await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar spot o ciudad' }), 'm')
+  await userEvent.type(screen.getByRole('searchbox', { name: 'Search spot or city' }), 'm')
   expect(props.onQueryChange).toHaveBeenCalledWith('m')
 })
