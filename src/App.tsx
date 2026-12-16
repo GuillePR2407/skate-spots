@@ -97,6 +97,7 @@ export default function App({ repository = localRepository }: { repository?: Spo
     <div className="app">
       <main className={listOpen ? 'stage list-open' : 'stage'}>
         <SpotMap
+          theme={theme}
           spots={visible}
           selectedId={selected?.id ?? null}
           overlay={card}

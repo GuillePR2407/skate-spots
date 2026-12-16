@@ -4,9 +4,11 @@ import type { RefObject } from 'react'
 import { MapContainer, Marker, TileLayer, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
 import { START_CENTER } from '../spots/curated'
 import type { Coordinates, Spot } from '../spots/types'
+import type { Theme } from '../theme'
 import 'leaflet/dist/leaflet.css'
 
 export interface SpotMapProps {
+  theme: Theme
   spots: Spot[]
   selectedId: string | null
   /** Con el modo de elegir activo, pulsar en el mapa llama a onPick. */
@@ -23,6 +25,19 @@ export interface SpotMapProps {
 }
 
 const START_ZOOM = 13
+
+/** En local no pide clave. En producción hay que autorizar el dominio en la cuenta de Stadia Maps. */
+const TILES: Record<Theme, string> = {
+  light: 'https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png',
+  dark: 'https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png',
+}
+const ATTRIBUTION = [
+  ['https://stadiamaps.com/attribution/', 'Stadia Maps'],
+  ['https://openmaptiles.org/', 'OpenMapTiles'],
+  ['https://www.openstreetmap.org/copyright', 'OpenStreetMap'],
+]
+  .map(([href, name]) => `&copy; <a href="${href}">${name}</a>`)
+  .join(' ')
 const SPOT_ZOOM = 15
 
 function Pin({ spot, selected, onSelect }: { spot: Spot; selected: boolean; onSelect(id: string): void }) {
@@ -173,15 +188,11 @@ function Behavior({ selected, overlay, picking, onPick, onCenterChange, onLocate
 }
 
 export default function SpotMap(props: SpotMapProps) {
-  const { spots, selectedId, overlay, picking, draft, onSelect, onPick, onCenterChange, onLocateError } = props
+  const { theme, spots, selectedId, overlay, picking, draft, onSelect, onPick, onCenterChange, onLocateError } = props
   return (
     <div className={picking ? 'map picking' : 'map'}>
       <MapContainer center={START_CENTER} zoom={START_ZOOM} minZoom={1} zoomSnap={0.25} worldCopyJump zoomControl={false}>
-        <TileLayer
-          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-          maxZoom={19}
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        />
+        <TileLayer url={TILES[theme]} maxZoom={20} attribution={ATTRIBUTION} />
         <ZoomControl position="topright" zoomInTitle="Zoom in" zoomOutTitle="Zoom out" />
         {spots.map((spot) => (
           <Pin key={spot.id} spot={spot} selected={spot.id === selectedId} onSelect={onSelect} />
