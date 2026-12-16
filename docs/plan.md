@@ -1,0 +1,59 @@
+# Skate Spots: plan del producto
+
+Confirmado el 2026-12-16.
+
+**Qué es:** un mapa de spots de skate, para web y móvil, que crecerá hasta ser una red social.
+Es un proyecto de portfolio y aprendizaje full-stack, hecho por una sola persona, con menos de
+20 € al mes y sin fecha límite. Puede convertirse en producto más adelante.
+
+**Para quién:** primero, el skater que visita Barcelona.
+**Qué lo diferencia:** información actual y fiable, no tener más spots que nadie.
+
+## Fases
+
+| Fase | Qué incluye |
+|---|---|
+| 1. Publicar el mapa | Fusionar las ramas, pasar a Stadia Maps, avisar de que los spots propios solo se guardan en el navegador, revisión de los spots por un skater local y publicar la web |
+| 2a. API | El catálogo se sirve desde el servidor, sin cuentas |
+| 2b. Cuentas | Proponer, aprobar y confirmar spots, guardar privados e importar los del navegador (como privados) |
+| 3. Fotos y clips | Fotos alojadas y reducidas antes de subirlas; vídeos enlazados de YouTube o Instagram |
+| App móvil | Después de la fase 3, con los textos ya sacados del código para poder traducirlos |
+| 4. Perfiles y seguir | Perfil privado por defecto; cada persona aprueba a sus seguidores |
+| 5. Eventos | Spot, fecha y hora, texto y "voy"; solo para seguidores, y desaparecen al terminar |
+| 6. Feed | Solo si hay suficiente gente publicando |
+
+## Tecnología
+
+- API propia en TypeScript con Hono, sobre PostgreSQL y PostGIS.
+- Supabase solo para cuentas, base de datos y archivos. La web y el móvil pasan siempre por la API.
+- App con Expo, en el mismo repositorio. Comparte tipos, lógica y cliente de la API; las pantallas
+  y el mapa son propios.
+- Login con Google o enlace por email, sin contraseñas.
+- Mapa: Stadia Maps, plan gratuito. Solo vale para uso no comercial.
+
+## Reglas
+
+- **Acceso:** el mapa se ve sin cuenta. Para aportar hace falta una, con 16 años o más.
+  Los spots privados solo los ve su dueño. No hay mensajes privados.
+- **Confirmar un spot:** nos fiamos de la gente, sin GPS, y decimos "confirmado por", no "verificado".
+  Cada persona cuenta una vez por spot y la confirmación caduca a los 90 días. "Cerrado" o
+  "desaparecido" requiere dos personas o el visto bueno del administrador.
+- **Moderación:** los spots se aprueban antes de publicarse. Las fotos y los clips salen al momento;
+  tres denuncias de cuentas distintas los ocultan hasta revisarlos.
+- **Retirar spots:** siempre si es propiedad privada, si hay un riesgo claro o si lo pide el dueño
+  del lugar. Si es porque "se va a quemar", decide el administrador. Los DIY necesitan el visto
+  bueno de quien los cuida (Picnic DIY ya es público en guías).
+- **Crecimiento:** ciudad a ciudad, y solo con alguien local que revise. Los skateparks se pueden
+  importar de OpenStreetMap respetando su licencia. No se copian datos ni fotos de FindSkateSpots.
+- **Idioma:** inglés ahora; español y catalán cuando haya locales aportando.
+
+## Éxito
+
+Se mide por fases publicadas y por la opinión de 5 skaters reales. Se replantea como producto si
+20 desconocidos aportan o confirman spots en un mes. Hasta entonces, sin anuncios, pagos ni más ciudades.
+
+## Por comprobar
+
+- Supabase gratis se pausa tras una semana sin uso, según fuentes secundarias. Resolver en la fase 2a.
+- Requisitos legales de edad, datos y fotos, antes de la 2b.
+- Costes y requisitos de Apple y Google, antes de la app.
