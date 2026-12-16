@@ -15,5 +15,6 @@ Otros comandos: `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`
 
 - Los spots de Barcelona están en `src/spots/curated.ts`, con sus fuentes en `docs/spot-sources.md`.
 - Los que añades se guardan solo en tu navegador. Si borras los datos del sitio, se pierden.
-- Mapa: © colaboradores de OpenStreetMap. Su servidor público es para uso ligero;
-  antes de publicar con tráfico real hay que cambiar de proveedor.
+- Mapa: Stadia Maps, con datos de © colaboradores de OpenStreetMap. El plan gratuito es solo para uso
+  no comercial. En `localhost` no pide clave; al publicar hay que autorizar el dominio en
+  "Manage Properties" → "Authentication Configuration" de la cuenta.
