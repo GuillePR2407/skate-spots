@@ -1,0 +1,31 @@
+# Dependencias y builds
+node_modules/
+dist/
+build/
+.expo/
+.next/
+.dart_tool/
+target/
+*.log
+
+# Secretos y claves
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pem
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+
+# Sistema / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Claude Code (configuracion local personal)
+.claude/settings.local.json
