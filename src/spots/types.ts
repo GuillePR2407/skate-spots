@@ -12,9 +12,29 @@ export const STATUS_LABELS = {
   gone: 'Gone',
 } as const
 
+export const OBSTACLE_LABELS = {
+  ledge: 'Ledge',
+  stairs: 'Stairs',
+  rail: 'Rail',
+  hubba: 'Hubba',
+  bank: 'Bank',
+  'manual-pad': 'Manual pad',
+  gap: 'Gap',
+  ramp: 'Ramp',
+  bowl: 'Bowl',
+} as const
+
 export type SpotType = keyof typeof TYPE_LABELS
 export type SpotStatus = keyof typeof STATUS_LABELS
-export type TypeFilter = SpotType | 'all'
+export type Obstacle = keyof typeof OBSTACLE_LABELS
+
+export interface SpotFilters {
+  query: string
+  type: SpotType | 'all'
+  obstacle: Obstacle | 'all'
+}
+
+export const NO_FILTERS: SpotFilters = { query: '', type: 'all', obstacle: 'all' }
 
 export interface Coordinates {
   lat: number
@@ -28,6 +48,7 @@ export interface SpotDraft extends Coordinates {
   type: SpotType
   status: SpotStatus
   description: string
+  obstacles: Obstacle[]
 }
 
 export interface Spot extends SpotDraft {

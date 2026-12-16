@@ -1,19 +1,25 @@
 import { useState } from 'react'
-import { STATUS_LABELS, TYPE_LABELS } from '../spots/types'
+import type { Ref } from 'react'
+import { OBSTACLE_LABELS, STATUS_LABELS, TYPE_LABELS } from '../spots/types'
 import type { Spot } from '../spots/types'
 
 interface Props {
+  ref?: Ref<HTMLElement>
   spot: Spot
   onClose(): void
   onEdit(): void
   onDelete(): void
+  /** Resuelve a true si el enlace se ha copiado. */
+  onShare(): Promise<boolean>
 }
 
-export default function SpotCard({ spot, onClose, onEdit, onDelete }: Props) {
+export default function SpotCard({ ref, spot, onClose, onEdit, onDelete, onShare }: Props) {
   const [confirming, setConfirming] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const directions = new URLSearchParams({ api: '1', destination: `${spot.lat},${spot.lng}` })
   const place = [spot.city, spot.country].filter(Boolean).join(', ')
   return (
-    <article className="card">
+    <article ref={ref} className="card">
       <button type="button" className="close" aria-label="Close details" onClick={onClose}>
         <span aria-hidden="true">×</span>
       </button>
@@ -23,7 +29,30 @@ export default function SpotCard({ spot, onClose, onEdit, onDelete }: Props) {
         <li>{TYPE_LABELS[spot.type]}</li>
         <li className={`status-${spot.status}`}>{STATUS_LABELS[spot.status]}</li>
       </ul>
+      {spot.obstacles.length > 0 && (
+        <ul className="tags" aria-label="Obstacles">
+          {spot.obstacles.map((obstacle) => (
+            <li key={obstacle}>{OBSTACLE_LABELS[obstacle]}</li>
+          ))}
+        </ul>
+      )}
       {spot.description && <p className="description">{spot.description}</p>}
+      <div className="actions">
+        <a
+          className="button primary"
+          href={`https://www.google.com/maps/dir/?${directions}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Get directions
+        </a>
+        {/* Los propios solo existen en este navegador: su enlace no le serviría a nadie más. */}
+        {spot.source === 'curated' && (
+          <button type="button" onClick={() => void onShare().then(setCopied)}>
+            {copied ? 'Link copied' : 'Share'}
+          </button>
+        )}
+      </div>
       {spot.source === 'user' &&
         (confirming ? (
           <div className="actions">

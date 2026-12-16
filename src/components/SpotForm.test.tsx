@@ -5,7 +5,7 @@ import type { SpotDraft } from '../spots/types'
 import SpotForm from './SpotForm'
 
 const initial: SpotDraft = {
-  name: '', city: '', country: '', lat: 41.38, lng: 2.16, type: 'street', status: 'active', description: '',
+  name: '', city: '', country: '', lat: 41.38, lng: 2.16, type: 'street', status: 'active', description: '', obstacles: [],
 }
 const position = { lat: 40.4, lng: -3.7 }
 function setup(onSubmit = vi.fn<(draft: SpotDraft) => Promise<void>>(async () => {})) {
@@ -33,9 +33,10 @@ test('envía el borrador completo', async () => {
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Type' }), 'bowl')
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'modified')
   await userEvent.type(screen.getByRole('textbox', { name: 'Description' }), 'Liso')
+  for (const name of ['Rail', 'Ledge', 'Bowl', 'Bowl']) await userEvent.click(screen.getByRole('checkbox', { name }))
   await save()
   expect(onSubmit).toHaveBeenCalledWith({
-    ...initial, ...position, name: 'Bordillo', city: 'Madrid', country: 'Spain', type: 'bowl', status: 'modified', description: 'Liso',
+    ...initial, ...position, name: 'Bordillo', city: 'Madrid', country: 'Spain', type: 'bowl', status: 'modified', description: 'Liso', obstacles: ['ledge', 'rail'],
   })
 })
 test('explica cómo mover el punto', () => {

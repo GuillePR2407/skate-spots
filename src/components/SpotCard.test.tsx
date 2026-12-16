@@ -6,7 +6,7 @@ import type { Spot } from '../spots/types'
 import SpotCard from './SpotCard'
 
 function setup(spot: Spot) {
-  const props = { spot, onClose: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn() }
+  const props = { spot, onClose: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn(), onShare: vi.fn(async () => true) }
   render(<SpotCard {...props} />)
   return props
 }
@@ -14,12 +14,28 @@ function setup(spot: Spot) {
 test('muestra los datos del spot', () => {
   setup(macba)
   expect(screen.getByRole('heading', { name: 'MACBA' })).toBeInTheDocument()
-  for (const text of ['Barcelona, Spain', 'Plaza', 'Modified', 'Suelo liso.'])
+  for (const text of ['Barcelona, Spain', 'Plaza', 'Modified', 'Ledge', 'Manual pad', 'Suelo liso.'])
     expect(screen.getByText(text)).toBeInTheDocument()
 })
 test('un spot fijo no se puede editar ni borrar', () => {
   setup(macba)
-  expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Close details'])
+  expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Close details', 'Share'])
+})
+test('enlaza con las indicaciones para llegar', () => {
+  setup(macba)
+  expect(screen.getByRole('link', { name: 'Get directions' })).toHaveAttribute(
+    'href', 'https://www.google.com/maps/dir/?api=1&destination=41.38%2C2.16',
+  )
+})
+test('compartir confirma que el enlace se ha copiado', async () => {
+  const props = setup(macba)
+  await userEvent.click(screen.getByRole('button', { name: 'Share' }))
+  expect(props.onShare).toHaveBeenCalledOnce()
+  expect(await screen.findByRole('button', { name: 'Link copied' })).toBeInTheDocument()
+})
+test('un spot propio no se comparte: solo existe en este navegador', () => {
+  setup(mine)
+  expect(screen.queryByRole('button', { name: 'Share' })).not.toBeInTheDocument()
 })
 test('un spot propio se edita', async () => {
   const props = setup(mine)

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { validateDraft } from '../spots/logic'
 import type { DraftErrors } from '../spots/logic'
-import { STATUS_LABELS, TYPE_LABELS } from '../spots/types'
-import type { SpotDraft, SpotStatus, SpotType } from '../spots/types'
+import { OBSTACLE_LABELS, STATUS_LABELS, TYPE_LABELS } from '../spots/types'
+import type { Obstacle, SpotDraft, SpotStatus, SpotType } from '../spots/types'
 
 interface Props {
   initial: SpotDraft
@@ -19,6 +19,12 @@ export default function SpotForm({ initial, position, title, onSubmit, onCancel 
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
   const set = (change: Partial<SpotDraft>) => setDraft((current) => ({ ...current, ...change }))
+
+  /** Conserva el orden del catálogo, sin importar en qué orden se marquen. */
+  function toggleObstacle(changed: Obstacle, checked: boolean) {
+    const all = Object.keys(OBSTACLE_LABELS) as Obstacle[]
+    set({ obstacles: all.filter((item) => (item === changed ? checked : draft.obstacles.includes(item))) })
+  }
 
   async function save() {
     const result = validateDraft({ ...draft, ...position })
@@ -96,6 +102,19 @@ export default function SpotForm({ initial, position, title, onSubmit, onCancel 
           </select>
         </label>
       </div>
+      <fieldset className="obstacles">
+        <legend>Obstacles</legend>
+        {(Object.entries(OBSTACLE_LABELS) as [Obstacle, string][]).map(([value, label]) => (
+          <label key={value}>
+            <input
+              type="checkbox"
+              checked={draft.obstacles.includes(value)}
+              onChange={(event) => toggleObstacle(value, event.target.checked)}
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
       <label>
         Description
         <textarea

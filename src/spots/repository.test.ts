@@ -4,7 +4,7 @@ import type { Spot, SpotDraft } from './types'
 
 const draft: SpotDraft = {
   name: 'Mi bordillo', city: 'Madrid', country: 'Spain', lat: 40.4, lng: -3.7,
-  type: 'street', status: 'active', description: '',
+  type: 'street', status: 'active', description: '', obstacles: ['ledge'],
 }
 const fixed: Spot = { ...draft, id: 'macba', name: 'MACBA', source: 'curated' }
 const open = (storage: Storage = localStorage) => createLocalRepository(storage, [fixed])
@@ -54,6 +54,14 @@ describe('uso normal', () => {
 })
 
 describe('datos de versiones anteriores', () => {
+  test('un spot sin obstáculos se lee como lista vacía, sin aviso', async () => {
+    const { id } = await open().create(draft)
+    const [{ obstacles: _obstacles, ...saved }] = JSON.parse(localStorage.getItem(STORAGE_KEY)!)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([saved]))
+    const result = await open().list()
+    expect(result.warning).toBeUndefined()
+    expect(result.spots.find((s) => s.id === id)?.obstacles).toEqual([])
+  })
   test.each([['activo', 'active'], ['modificado', 'modified'], ['desaparecido', 'gone']])(
     'traduce el estado %s a %s sin dar aviso',
     async (old, current) => {
