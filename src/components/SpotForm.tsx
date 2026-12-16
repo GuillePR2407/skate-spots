@@ -6,12 +6,14 @@ import type { SpotDraft, SpotStatus, SpotType } from '../spots/types'
 
 interface Props {
   initial: SpotDraft
+  /** El punto vive en el mapa, que lo puede mover mientras el formulario está abierto. */
+  position: { lat: number; lng: number }
   title: string
   onSubmit(draft: SpotDraft): Promise<void>
   onCancel(): void
 }
 
-export default function SpotForm({ initial, title, onSubmit, onCancel }: Props) {
+export default function SpotForm({ initial, position, title, onSubmit, onCancel }: Props) {
   const [draft, setDraft] = useState(initial)
   const [errors, setErrors] = useState<DraftErrors>({})
   const [saving, setSaving] = useState(false)
@@ -19,7 +21,7 @@ export default function SpotForm({ initial, title, onSubmit, onCancel }: Props) 
   const set = (change: Partial<SpotDraft>) => setDraft((current) => ({ ...current, ...change }))
 
   async function save() {
-    const result = validateDraft(draft)
+    const result = validateDraft({ ...draft, ...position })
     setErrors(result.ok ? {} : result.errors)
     if (!result.ok) return
     setSaving(true)
@@ -43,6 +45,7 @@ export default function SpotForm({ initial, title, onSubmit, onCancel }: Props) 
       }}
     >
       <h2>{title}</h2>
+      <p className="help">Pulsa en el mapa o arrastra el marcador para mover el spot.</p>
       <label>
         Nombre
         <input

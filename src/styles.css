@@ -144,6 +144,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .form [aria-invalid='true'] { border-color: var(--alarm); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
 .error { color: var(--alarm); }
+.help { color: var(--concrete-worn); }
 
 /* Mapa */
 .map, .map .leaflet-container { height: 100%; }
@@ -155,7 +156,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .map .leaflet-control-attribution a { color: inherit; text-decoration: underline; }
 .locate { position: absolute; z-index: 900; right: 0.75rem; bottom: 2rem; background: var(--asphalt); }
 .picking .leaflet-container { cursor: crosshair; }
-.picking .leaflet-marker-icon { pointer-events: none; opacity: 0.5; }
+.picking .leaflet-marker-icon:not(.deck-draft) { pointer-events: none; opacity: 0.5; }
 
 /* Cada spot es una tabla vista desde arriba, con sus ocho tornillos */
 .deck { display: grid; place-items: center; }
@@ -175,6 +176,8 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .deck-user { --deck: #fff; }
 .deck-user span { transform: rotate(-24deg); }
 .deck-desaparecido span { background: var(--asphalt-deep); border: 2px dashed var(--deck); }
+.deck-draft { --deck: var(--curb); cursor: grab; }
+.deck-draft span { transform: none; box-shadow: 0 0 0 4px var(--asphalt-deep), 0 0 0 7px var(--curb); }
 .deck:hover span, .deck:focus-visible span { transform: rotate(0deg) scale(1.15); }
 .deck-selected span, .deck-selected:hover span { transform: rotate(0deg) scale(1.4); }
 

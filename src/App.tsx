@@ -12,7 +12,7 @@ import { useSpots } from './spots/useSpots'
 type Mode =
   | { kind: 'browse' }
   | { kind: 'picking' }
-  | { kind: 'form'; initial: SpotDraft; editingId?: string }
+  | { kind: 'form'; initial: SpotDraft; position: { lat: number; lng: number }; editingId?: string }
 
 const BROWSE: Mode = { kind: 'browse' }
 const localRepository = createLocalRepository(browserStorage)
@@ -69,9 +69,16 @@ export default function App({ repository = localRepository }: { repository?: Spo
         <SpotMap
           spots={visible}
           selectedId={selected?.id ?? null}
-          picking={mode.kind === 'picking'}
+          picking={mode.kind !== 'browse'}
+          draft={mode.kind === 'form' ? mode.position : null}
           onSelect={select}
-          onPick={(lat, lng) => setMode({ kind: 'form', initial: emptyDraft(lat, lng) })}
+          onPick={(lat, lng) =>
+            setMode((current) =>
+              current.kind === 'form'
+                ? { ...current, position: { lat, lng } }
+                : { kind: 'form', initial: emptyDraft(lat, lng), position: { lat, lng } },
+            )
+          }
           onLocateError={() =>
             setNotice('No se pudo obtener tu ubicación. Revisa el permiso de ubicación del navegador.')
           }
@@ -103,7 +110,7 @@ export default function App({ repository = localRepository }: { repository?: Spo
             onClose={() => setSelectedId(null)}
             onEdit={() => {
               const { id, source: _source, createdAt: _createdAt, ...initial } = selected
-              setMode({ kind: 'form', initial, editingId: id })
+              setMode({ kind: 'form', initial, position: { lat: initial.lat, lng: initial.lng }, editingId: id })
             }}
             onDelete={() => void removeSelected(selected.id)}
           />
@@ -127,6 +134,7 @@ export default function App({ repository = localRepository }: { repository?: Spo
           <SpotForm
             key={mode.editingId ?? 'new'}
             initial={mode.initial}
+            position={mode.position}
             title={mode.editingId ? 'Editar spot' : 'Añadir spot'}
             onSubmit={(draft) => save(draft, mode.editingId)}
             onCancel={() => setMode(BROWSE)}

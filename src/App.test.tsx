@@ -9,10 +9,12 @@ import { macba, mine } from './test-spots'
 
 // Leaflet necesita un navegador real; aquí solo importa qué recibe y qué comunica el mapa.
 vi.mock('./components/SpotMap', () => ({
-  default: ({ spots, picking, onPick, onLocateError }: SpotMapProps) => (
+  default: ({ spots, picking, draft, onPick, onLocateError }: SpotMapProps) => (
     <div data-testid="map">
       <ul>{spots.map((s) => <li key={s.id}>{s.name}</li>)}</ul>
+      {draft && <p>punto provisional {draft.lat},{draft.lng}</p>}
       {picking && <button onClick={() => onPick(41.38, 2.16)}>punto</button>}
+      {picking && <button onClick={() => onPick(40.4, -3.7)}>otro punto</button>}
       <button onClick={onLocateError}>fallo ubicación</button>
     </div>
   ),
@@ -70,6 +72,33 @@ test('añadir un spot lo muestra seleccionado y reinicia los filtros', async () 
   expect(onMap()).toEqual(['MACBA', 'Southbank', 'Mi bordillo'])
   expect(search()).toHaveValue('')
   expect((await repository.list()).spots.at(-1)).toMatchObject({ name: 'Mi bordillo', lat: 41.38, lng: 2.16 })
+})
+
+test('el punto elegido se ve y se puede cambiar antes de guardar', async () => {
+  const repository = await start()
+  await click('Añadir spot')
+  expect(screen.queryByText(/punto provisional/)).not.toBeInTheDocument()
+  await click('punto')
+  expect(screen.getByText('punto provisional 41.38,2.16')).toBeInTheDocument()
+  await userEvent.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Mi bordillo')
+  await click('otro punto')
+  expect(screen.getByText('punto provisional 40.4,-3.7')).toBeInTheDocument()
+  expect(screen.getByRole('textbox', { name: 'Nombre' })).toHaveValue('Mi bordillo')
+  await click('Guardar')
+  await screen.findByRole('heading', { level: 2, name: 'Mi bordillo' })
+  expect(screen.queryByText(/punto provisional/)).not.toBeInTheDocument()
+  expect((await repository.list()).spots.at(-1)).toMatchObject({ lat: 40.4, lng: -3.7 })
+})
+
+test('al editar se puede mover el spot', async () => {
+  const repository = await start()
+  await addSpot('Mi bordillo')
+  await userEvent.click(await screen.findByRole('button', { name: 'Editar' }))
+  expect(screen.getByText('punto provisional 41.38,2.16')).toBeInTheDocument()
+  await click('otro punto')
+  await click('Guardar')
+  await screen.findByRole('heading', { level: 2, name: 'Mi bordillo' })
+  expect((await repository.list()).spots.at(-1)).toMatchObject({ lat: 40.4, lng: -3.7 })
 })
 
 test('se puede cancelar al elegir el punto', async () => {

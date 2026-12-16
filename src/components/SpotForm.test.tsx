@@ -7,9 +7,12 @@ import SpotForm from './SpotForm'
 const initial: SpotDraft = {
   name: '', city: '', country: '', lat: 41.38, lng: 2.16, type: 'street', status: 'activo', description: '',
 }
+const position = { lat: 40.4, lng: -3.7 }
 function setup(onSubmit = vi.fn<(draft: SpotDraft) => Promise<void>>(async () => {})) {
   const onCancel = vi.fn()
-  render(<SpotForm initial={initial} title="Añadir spot" onSubmit={onSubmit} onCancel={onCancel} />)
+  render(
+    <SpotForm initial={initial} position={position} title="Añadir spot" onSubmit={onSubmit} onCancel={onCancel} />,
+  )
   return { onSubmit, onCancel }
 }
 const name = () => screen.getByRole('textbox', { name: 'Nombre' })
@@ -32,8 +35,12 @@ test('envía el borrador completo', async () => {
   await userEvent.type(screen.getByRole('textbox', { name: 'Descripción' }), 'Liso')
   await save()
   expect(onSubmit).toHaveBeenCalledWith({
-    ...initial, name: 'Bordillo', city: 'Madrid', country: 'España', type: 'bowl', status: 'modificado', description: 'Liso',
+    ...initial, ...position, name: 'Bordillo', city: 'Madrid', country: 'España', type: 'bowl', status: 'modificado', description: 'Liso',
   })
+})
+test('explica cómo mover el punto', () => {
+  setup()
+  expect(screen.getByText('Pulsa en el mapa o arrastra el marcador para mover el spot.')).toBeInTheDocument()
 })
 test('si falla el guardado, avisa y conserva lo escrito', async () => {
   setup(vi.fn(async () => { throw new Error('lleno') }))
