@@ -66,6 +66,9 @@ export function validateDraft(draft: SpotDraft): DraftResult {
   }
 }
 
+/** Sin comprobar que es texto, una lista como ['plaza'] pasaría por 'plaza'. */
+const isKeyOf = (labels: object, value: unknown) => typeof value === 'string' && Object.hasOwn(labels, value)
+
 export function isSpot(value: unknown): value is Spot {
   if (typeof value !== 'object' || value === null) return false
   const spot = value as Record<string, unknown>
@@ -74,9 +77,9 @@ export function isSpot(value: unknown): value is Spot {
     isLatitude(spot.lat) &&
     Number.isFinite(spot.lng) &&
     Array.isArray(spot.obstacles) &&
-    spot.obstacles.every((obstacle) => Object.hasOwn(OBSTACLE_LABELS, String(obstacle))) &&
-    Object.hasOwn(TYPE_LABELS, String(spot.type)) &&
-    Object.hasOwn(STATUS_LABELS, String(spot.status)) &&
+    spot.obstacles.every((obstacle) => isKeyOf(OBSTACLE_LABELS, obstacle)) &&
+    isKeyOf(TYPE_LABELS, spot.type) &&
+    isKeyOf(STATUS_LABELS, spot.status) &&
     (spot.source === 'curated' || spot.source === 'user')
   )
 }

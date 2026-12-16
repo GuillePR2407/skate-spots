@@ -75,6 +75,8 @@ describe('isSpot', () => {
   test.each([
     ['null', null],
     ['tipo desconocido', { ...macba, type: 'rampa' }],
+    ['tipo en una lista', { ...macba, type: ['plaza'] }],
+    ['obstáculo en una lista', { ...macba, obstacles: [['ledge']] }],
     ['latitud como texto', { ...macba, lat: '41' }],
     ['latitud fuera de rango', { ...macba, lat: 120 }],
     ['sin obstáculos', { ...macba, obstacles: undefined }],

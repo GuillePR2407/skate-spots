@@ -11,7 +11,7 @@ npm run dev
 
 Otros comandos: `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`.
 
-La API está explicada en `docs/api.md`.
+La API está explicada en `docs/api.md`, y las cuentas, en `docs/accounts.md`.
 
 ## Datos
 

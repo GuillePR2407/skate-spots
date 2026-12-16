@@ -1,6 +1,6 @@
 # Fase 2b, parte 1: cuentas y spots privados
 
-Estado: pendiente de aprobación. Parte de [docs/plan.md](../../plan.md).
+Estado: aprobado el 2026-12-16. Parte de [docs/plan.md](../../plan.md).
 
 ## Intención
 Que los spots que alguien añade no se pierdan al borrar los datos del navegador y se vean en todos

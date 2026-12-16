@@ -79,6 +79,6 @@ test('el usuario de la API lee y busca, pero no escribe', () => rollback(async (
 }))
 
 test('otro usuario con permiso de lectura no ve nada', () => rollback(async () => {
-  await fixture.db.exec('create role anon; grant select on spots to anon; set role anon')
+  await fixture.db.exec('set role anon')
   expect((await fixture.db.query('select id from spots')).rows).toEqual([])
 }))
