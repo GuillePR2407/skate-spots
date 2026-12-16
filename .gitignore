@@ -29,3 +29,6 @@ Thumbs.db
 
 # Claude Code (configuracion local personal)
 .claude/settings.local.json
+
+# Notas de trabajo de superpowers
+.superpowers/

@@ -1,0 +1,113 @@
+import L from 'leaflet'
+import { useEffect, useMemo } from 'react'
+import { MapContainer, Marker, TileLayer, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
+import type { Spot } from '../spots/types'
+import 'leaflet/dist/leaflet.css'
+
+export interface SpotMapProps {
+  spots: Spot[]
+  selectedId: string | null
+  picking: boolean
+  onSelect(id: string): void
+  onPick(lat: number, lng: number): void
+  onLocateError(): void
+}
+
+const START_BOUNDS: L.LatLngBoundsLiteral = [
+  [28, -125],
+  [58, 26],
+]
+const SPOT_ZOOM = 15
+
+function Pin({ spot, selected, onSelect }: { spot: Spot; selected: boolean; onSelect(id: string): void }) {
+  const icon = useMemo(
+    () =>
+      L.divIcon({
+        className: ['deck', `deck-${spot.source}`, `deck-${spot.status}`, selected && 'deck-selected']
+          .filter(Boolean)
+          .join(' '),
+        html: '<span></span>',
+        iconSize: [28, 44],
+      }),
+    [spot.source, spot.status, selected],
+  )
+  return (
+    <Marker
+      position={[spot.lat, spot.lng]}
+      icon={icon}
+      title={spot.name}
+      zIndexOffset={selected ? 1000 : 0}
+      eventHandlers={{ click: () => onSelect(spot.id) }}
+    />
+  )
+}
+
+function Behavior({ selected, picking, onPick, onLocateError }: {
+  selected: Spot | undefined
+  picking: boolean
+  onPick(lat: number, lng: number): void
+  onLocateError(): void
+}) {
+  const map = useMap()
+  useMapEvents({
+    click: ({ latlng }) => {
+      if (picking) onPick(latlng.lat, latlng.lng)
+    },
+    locationerror: onLocateError,
+  })
+
+  const id = selected?.id
+  const lat = selected?.lat
+  const lng = selected?.lng
+  useEffect(() => {
+    if (id === undefined || lat === undefined || lng === undefined) return
+    const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    map.setView([lat, lng], Math.max(map.getZoom(), SPOT_ZOOM), { animate })
+  }, [map, id, lat, lng])
+
+  // El panel cambia de tamaño en móvil y Leaflet no lo detecta solo.
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize())
+    observer.observe(map.getContainer())
+    return () => observer.disconnect()
+  }, [map])
+
+  return (
+    <button
+      type="button"
+      className="locate"
+      // Leaflet escucha en el contenedor: sin esto, el botón contaría como pulsar en el mapa.
+      ref={(button) => {
+        if (button) L.DomEvent.disableClickPropagation(button)
+      }}
+      onClick={() => map.locate({ setView: true, maxZoom: 14 })}
+    >
+      Ubicarme
+    </button>
+  )
+}
+
+export default function SpotMap(props: SpotMapProps) {
+  const { spots, selectedId, picking, onSelect, onPick, onLocateError } = props
+  return (
+    <div className={picking ? 'map picking' : 'map'}>
+      <MapContainer bounds={START_BOUNDS} minZoom={2} worldCopyJump zoomControl={false}>
+        <TileLayer
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          maxZoom={19}
+          attribution='&copy; colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        />
+        <ZoomControl position="topright" zoomInTitle="Acercar" zoomOutTitle="Alejar" />
+        {spots.map((spot) => (
+          <Pin key={spot.id} spot={spot} selected={spot.id === selectedId} onSelect={onSelect} />
+        ))}
+        <Behavior
+          selected={spots.find((spot) => spot.id === selectedId)}
+          picking={picking}
+          onPick={onPick}
+          onLocateError={onLocateError}
+        />
+      </MapContainer>
+    </div>
+  )
+}

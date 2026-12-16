@@ -9,6 +9,8 @@ export interface SpotRepository {
   remove(id: string): Promise<void>
 }
 
+type SpotStorage = Pick<Storage, 'getItem' | 'setItem'>
+
 export const STORAGE_KEY = 'skate-spots:user:v1'
 export const BACKUP_KEY = 'skate-spots:user:v1:backup'
 
@@ -29,7 +31,7 @@ function parse(raw: string | null): { spots: Spot[]; damaged?: string } {
 }
 
 export function createLocalRepository(
-  storage: Storage,
+  storage: SpotStorage,
   curated: readonly Spot[] = CURATED_SPOTS,
 ): SpotRepository {
   // Se relee en cada escritura para no pisar cambios de otra pestaña.
@@ -84,4 +86,10 @@ export function createLocalRepository(
       })
     },
   }
+}
+
+/** Con las cookies bloqueadas, solo leer `window.localStorage` ya lanza un error. */
+export const browserStorage: SpotStorage = {
+  getItem: (key) => localStorage.getItem(key),
+  setItem: (key, value) => localStorage.setItem(key, value),
 }

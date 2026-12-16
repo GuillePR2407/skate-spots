@@ -7,7 +7,7 @@ import SpotForm from './SpotForm'
 const initial: SpotDraft = {
   name: '', city: '', country: '', lat: 41.38, lng: 2.16, type: 'street', status: 'activo', description: '',
 }
-function setup(onSubmit = vi.fn(async (_: SpotDraft) => {})) {
+function setup(onSubmit = vi.fn<(draft: SpotDraft) => Promise<void>>(async () => {})) {
   const onCancel = vi.fn()
   render(<SpotForm initial={initial} title="Añadir spot" onSubmit={onSubmit} onCancel={onCancel} />)
   return { onSubmit, onCancel }
