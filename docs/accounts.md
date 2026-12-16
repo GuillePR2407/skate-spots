@@ -64,10 +64,19 @@ Hasta terminar los pasos 1 a 3, estas rutas responden 503 y la web sigue funcion
 ## En la web
 
 - `src/account/` gestiona la sesión. La librería de Supabase solo se descarga al entrar o si ya hay sesión.
-- Sin clave pública, el botón "Sign in" no aparece. En la web publicada está oculto a propósito
-  (`HIDDEN_ON`, en `config.ts`) hasta que las cuentas guarden spots.
-- `public/privacy.html` es la página de privacidad. Hay que actualizarla si cambia lo que se guarda.
+- El botón "Sign in" aparece en local y en las versiones de prueba, pero no en la web publicada
+  (`HIDDEN_ON`, en `config.ts`).
 - `public/_headers` limita a qué servidores se conecta la web. Si se añade uno nuevo, hay que incluirlo.
+
+## Antes de abrir las cuentas al público
+
+Mientras sea un proyecto de portfolio, las cuentas son solo para pruebas propias: en Google, la app se
+queda en modo "Testing", que solo deja entrar a las cuentas añadidas en "Test users". Para abrirlas:
+
+1. Completar `docs/privacy-draft/` con un nombre y un email de contacto, pasarlo a `public/` y enlazarlo
+   desde `AccountPanel`. Al guardar datos de otras personas hay que informarles de quién los trata.
+2. Quitar `HYPERDRIVE_ACCOUNTS` de `previews`, en `wrangler.jsonc`.
+3. Publicar la app en Google y quitar `HIDDEN_ON`.
 
 ## Tarea programada
 

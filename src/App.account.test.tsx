@@ -46,7 +46,6 @@ test('entrar lleva a Google y se puede volver al mapa', async () => {
   const { service } = await start({ kind: 'signed-out' })
   expect(screen.getByRole('button', { name: /MACBA/ })).toBeInTheDocument()
   await click('Sign in')
-  expect(screen.getByRole('link', { name: 'How we use your data' })).toHaveAttribute('href', '/privacy.html')
   await click('Continue with Google')
   expect(service.signIn).toHaveBeenCalled()
   await click('Back to the spots')

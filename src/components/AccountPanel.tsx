@@ -1,12 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { AccountState } from '../account/useAccount'
 
-const PrivacyLink = () => (
-  <a href="/privacy.html" target="_blank" rel="noreferrer">
-    How we use your data
-  </a>
-)
-
 export default function AccountPanel({ state, onClose }: { state: AccountState; onClose(): void }) {
   const { account } = state
   const heading = useRef<HTMLHeadingElement>(null)
@@ -60,7 +54,6 @@ export default function AccountPanel({ state, onClose }: { state: AccountState; 
           >
             Continue with Google
           </button>
-          <p><PrivacyLink /></p>
         </>
       )}
       {account.kind === 'unfinished' && (
@@ -75,7 +68,6 @@ export default function AccountPanel({ state, onClose }: { state: AccountState; 
             <input type="checkbox" required checked={over16} onChange={(e) => setOver16(e.target.checked)} />
             I'm 16 or older
           </label>
-          <p><PrivacyLink /></p>
           <div className="actions">
             <button type="submit" className="primary" disabled={busy}>Create account</button>
             <button
@@ -91,7 +83,6 @@ export default function AccountPanel({ state, onClose }: { state: AccountState; 
       {account.kind === 'ready' && (
         <>
           <p>Signed in as {account.email}.</p>
-          <p><PrivacyLink /></p>
           {confirming ? (
             <div className="actions">
               <p>Delete your account and everything saved in it? This can't be undone.</p>
