@@ -131,9 +131,47 @@ test('borrar un spot que ya no existe no es un error', async () => {
   await expect(service.spots.remove(mine.id)).resolves.toBeUndefined()
 })
 
-test('explica que la cuenta está llena', async () => {
-  const { service } = setup({ request: vi.fn(respond(null, 409)) })
-  await expect(service.spots.save(mine.id, draftOf)).rejects.toThrow('Your account is full')
+const fail = (code: string, status: number) => vi.fn(async () => Response.json({ error: { code, message: '' } }, { status }))
+
+test.each([['limit_reached', 'Your account is full'], ['locked', "it can't be edited"]])(
+  'explica por qué no se puede guardar: %s', async (code, message) => {
+    const { service } = setup({ request: fail(code, 409) })
+    await expect(service.spots.save(mine.id, draftOf)).rejects.toThrow(message)
+  })
+
+test('propone un spot y retira la propuesta', async () => {
+  const request = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () => new Response(null, { status: 204 }))
+  const { service } = setup({ request })
+  await service.spots.propose(mine.id)
+  await service.spots.withdraw(mine.id)
+  expect(request.mock.calls.map(([url, init]) => [init.method, url, init.body])).toEqual([
+    ['POST', `/api/me/spots/${mine.id}/proposal`, '{"confirmed":true}'],
+    ['DELETE', `/api/me/spots/${mine.id}/proposal`, undefined],
+  ])
+  await expect(setup({ request: fail('limit_reached', 409) }).service.spots.propose(mine.id)).rejects.toThrow('too many suggestions')
+  await expect(setup({ request: fail('already_resolved', 409) }).service.spots.withdraw(mine.id)).rejects.toThrow('already been reviewed')
+})
+
+test('dice si la cuenta es de administrador', async () => {
+  localStorage.setItem(SESSION_KEY, '{}')
+  const { service } = setup({ request: vi.fn(respond({ id: '1', admin: true })) })
+  expect(await service.resume()).toEqual({ kind: 'ready', email: 'ana@example.com', admin: true })
+})
+
+test('el administrador lee, aprueba, rechaza y retira', async () => {
+  const request = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () => new Response(null, { status: 204 }))
+  const { service } = setup({ request })
+  const proposal = { id: 'p', createdAt: '2026-12-17T10:00:00Z', spot: mine }
+  request.mockResolvedValueOnce(Response.json({ proposals: [proposal] }))
+  expect(await service.review.list()).toEqual([proposal])
+  const rejection = { reason: 'unsafe', note: '' } as const
+  await service.review.approve('p', draftOf)
+  await service.review.reject('p', rejection)
+  await service.review.retire('s', rejection)
+  expect(request.mock.calls.slice(1).map(([url, init]) => [init.method, url])).toEqual([
+    ['POST', '/api/admin/proposals/p/approve'], ['POST', '/api/admin/proposals/p/reject'], ['POST', '/api/admin/spots/s/retire'],
+  ])
+  await expect(setup({ request: fail('already_resolved', 409) }).service.review.approve('p', draftOf)).rejects.toThrow('already reviewed')
 })
 
 test('no acepta spots dañados ni fallos del servidor', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { distanceBetween, filterSpots, formatDistance, isSpot, sortByDistance, validateDraft } from './logic'
+import { distanceBetween, filterSpots, findNearby, formatDistance, isSpot, isSuggested, sortByDistance, validateDraft } from './logic'
 import { NO_FILTERS } from './types'
 import type { Spot, SpotDraft, SpotFilters } from './types'
 
@@ -88,4 +88,17 @@ describe('isSpot', () => {
     ['obstáculo desconocido', { ...macba, obstacles: ['piscina'] }],
     ['sin ciudad', { ...macba, city: undefined }],
   ])('rechaza %s', (_, value) => expect(isSpot(value)).toBe(false))
+})
+
+test('avisa solo del spot más cercano a menos de 100 m', () => {
+  const at = (id: string, lat: number): Spot => ({ ...macba, id, lat, lng: 2 })
+  const spots = [at('lejos', 41.002), at('a 78 m', 41.0007), at('a 33 m', 41.0003)]
+  expect(findNearby({ lat: 41, lng: 2 }, spots)?.spot.id).toBe('a 33 m')
+  expect(findNearby({ lat: 41, lng: 2 }, [spots[0]])).toBeUndefined()
+  expect(findNearby({ lat: 41, lng: 2 }, [])).toBeUndefined()
+})
+
+test('solo se pueden retirar los spots públicos que propuso alguien', () => {
+  const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  expect([macba, { ...macba, id }, { ...malaga, id }].map(isSuggested)).toEqual([false, true, false])
 })

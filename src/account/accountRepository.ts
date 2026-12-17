@@ -1,4 +1,4 @@
-import { validateDraft } from '../spots/logic'
+import { toDraft, validateDraft } from '../spots/logic'
 import type { SpotRepository } from '../spots/repository'
 import type { Spot, SpotDraft } from '../spots/types'
 import { UserError } from '../userError'
@@ -9,13 +9,13 @@ export interface AccountSpots {
   /** Crea el spot o reemplaza el que tenga ese identificador. */
   save(id: string, draft: SpotDraft): Promise<Spot>
   remove(id: string): Promise<void>
+  /** Lo envía a revisión para el mapa público. */
+  propose(id: string): Promise<void>
+  withdraw(id: string): Promise<void>
 }
 
 const UNAVAILABLE = "We couldn't load the spots in your account. Reload the page to try again."
 
-const toDraft = ({ name, city, country, lat, lng, type, status, description, obstacles }: Spot): SpotDraft => ({
-  name, city, country, lat, lng, type, status, description, obstacles,
-})
 const mark = (spot: Spot): Spot => ({ ...spot, inAccount: true })
 
 /** Suma los spots de la cuenta a los del navegador. Los nuevos van siempre a la cuenta. */
@@ -32,9 +32,12 @@ export function createAccountRepository(local: SpotRepository, account: AccountS
       // Una importación cortada puede dejar un spot en los dos sitios: manda el de la cuenta.
       const others = rest.spots.filter(({ id }) => !inAccount.has(id))
       const isCurated = ({ source }: Spot) => source === 'curated'
+      // Al aprobarse hay dos copias. Se ve la privada hasta que la pública llega al catálogo.
+      const isPublished = ({ proposal }: Spot) =>
+        proposal?.state === 'approved' && others.some((spot) => isCurated(spot) && spot.id === proposal.publicId)
       return {
         ...rest,
-        spots: [...others.filter(isCurated), ...own.map(mark), ...others.filter((spot) => !isCurated(spot))],
+        spots: [...others.filter(isCurated), ...own.filter((spot) => !isPublished(spot)).map(mark), ...others.filter((spot) => !isCurated(spot))],
       }
     },
     async create(draft) {

@@ -28,6 +28,8 @@ export interface SpotMapProps {
   onTap(): void
   /** Ficha que flota sobre el mapa y que en móvil tapa la parte de abajo. */
   overlay: RefObject<HTMLElement | null>
+  /** En móvil, el panel abierto tapa la parte de abajo mientras se mira un spot. */
+  behindPanel: boolean
   /** Centro de la parte visible del mapa. Avisa al terminar cada movimiento, no durante el arrastre. */
   onCenterChange(center: Coordinates): void
   onLocateError(): void
@@ -224,10 +226,11 @@ function coveredByPanel(map: L.Map): number {
   return Math.max(0, map.getContainer().getBoundingClientRect().bottom - window.innerHeight * (1 - SHEET))
 }
 
-function Behavior({ selected, draft, overlay, picking, onPick, onTap, onCenterChange, onLocateError }: {
+function Behavior({ selected, draft, overlay, behindPanel, picking, onPick, onTap, onCenterChange, onLocateError }: {
   selected: Spot | undefined
   draft: Coordinates | null
   overlay: RefObject<HTMLElement | null>
+  behindPanel: boolean
   picking: boolean
   onPick(lat: number, lng: number): void
   onTap(): void
@@ -242,7 +245,10 @@ function Behavior({ selected, draft, overlay, picking, onPick, onTap, onCenterCh
   const lng = selected?.lng
 
   // Al cerrarse, la ficha sigue un momento en pantalla, pero ya no cuenta.
-  const covered = useCallback(() => (id === undefined ? 0 : coveredByCard(map, overlay.current)), [map, overlay, id])
+  const covered = useCallback(() => {
+    if (behindPanel) return coveredByPanel(map)
+    return id === undefined ? 0 : coveredByCard(map, overlay.current)
+  }, [map, overlay, behindPanel, id])
 
   const reportCenter = useCallback(() => {
     const { x, y } = map.getSize()
@@ -324,7 +330,7 @@ function Behavior({ selected, draft, overlay, picking, onPick, onTap, onCenterCh
 }
 
 export default function SpotMap(props: SpotMapProps) {
-  const { theme, spots, selectedId, overlay, picking, draft, onSelect, onPick, onTap, onCenterChange, onLocateError } = props
+  const { theme, spots, selectedId, overlay, behindPanel, picking, draft, onSelect, onPick, onTap, onCenterChange, onLocateError } = props
   return (
     <div className={picking ? 'map picking' : 'map'}>
       <MapContainer center={START_CENTER} zoom={START_ZOOM} minZoom={1} zoomSnap={0.25} worldCopyJump zoomControl={false}>
@@ -336,6 +342,7 @@ export default function SpotMap(props: SpotMapProps) {
           selected={spots.find((spot) => spot.id === selectedId)}
           draft={draft}
           overlay={overlay}
+          behindPanel={behindPanel}
           picking={picking}
           onPick={onPick}
           onTap={onTap}

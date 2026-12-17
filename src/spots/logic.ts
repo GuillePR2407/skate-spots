@@ -1,3 +1,4 @@
+import { isUuid } from '../uuid'
 import { OBSTACLE_LABELS, STATUS_LABELS, TYPE_LABELS, TEXT_LIMITS } from './types'
 import type { Coordinates, Spot, SpotDraft, SpotFilters } from './types'
 
@@ -35,6 +36,27 @@ export function formatDistance(metres: number): string {
   const km = metres / 1000
   return `${km.toFixed(km < 9.95 ? 1 : 0)} km`
 }
+
+export interface Nearby {
+  spot: Spot
+  metres: number
+}
+
+/** A menos de esto, dos spots pueden ser el mismo. */
+const SAME_PLACE = 100
+
+export function findNearby(at: Coordinates, spots: readonly Spot[]): Nearby | undefined {
+  const [spot] = sortByDistance(spots, at)
+  const metres = spot && distanceBetween(at, spot)
+  return spot && metres < SAME_PLACE ? { spot, metres } : undefined
+}
+
+/** Lo propuso alguien y se puede retirar. Los del catálogo propio tienen identificadores legibles. */
+export const isSuggested = ({ id, source }: Spot) => source === 'curated' && isUuid(id)
+
+export const toDraft = ({ name, city, country, lat, lng, type, status, description, obstacles }: Spot): SpotDraft => ({
+  name, city, country, lat, lng, type, status, description, obstacles,
+})
 
 export function sortByDistance(spots: readonly Spot[], center: Coordinates): Spot[] {
   return [...spots].sort((a, b) => distanceBetween(a, center) - distanceBetween(b, center))
@@ -88,10 +110,13 @@ export function isSpot(value: unknown): value is Spot {
   )
 }
 
+const PROPOSAL_LABELS = { pending: 'In review', approved: 'Approved', rejected: 'Not accepted' }
+
 /** Dónde está guardado un spot propio. Sin cuenta no se dice: todos están en el navegador. */
-export function storageLabel({ source, inAccount }: Spot, signedIn: boolean): string | null {
+export function storageLabel({ source, inAccount, proposal }: Spot, signedIn: boolean): string | null {
   if (source === 'curated' || !signedIn) return null
-  return inAccount ? 'Private' : 'Only in this browser'
+  if (!inAccount) return 'Only in this browser'
+  return proposal ? PROPOSAL_LABELS[proposal.state] : 'Private'
 }
 
 /** Lo que le falta a un spot para proponerlo en el mapa público. Uno desaparecido no se puede proponer. */

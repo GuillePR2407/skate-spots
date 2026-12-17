@@ -5,7 +5,7 @@ import App from './App'
 import type { Account, AccountService } from './account/service'
 import type { SpotMapProps } from './components/SpotMap'
 import { STORAGE_KEY, createLocalRepository } from './spots/repository'
-import type { Spot } from './spots/types'
+import type { PendingProposal, Spot } from './spots/types'
 import { macba, mine } from './test-spots'
 import { UserError } from './userError'
 
@@ -18,17 +18,20 @@ vi.mock('./components/SpotMap', () => ({
   ),
 }))
 
+const waiting: PendingProposal[] = []
 const ready: Account = { kind: 'ready', email: 'ana@example.com' }
 const unfinished: Account = { ...ready, kind: 'unfinished' }
 const own: Spot = { ...mine, id: 'own', name: 'De mi cuenta' }
 const onMap = () => within(screen.getByTestId('map')).queryAllByText(/./, { selector: 'p' }).map((p) => p.textContent)
 const inBrowser = () => (JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]') as Spot[]).map((s) => s.name)
 const keepInBrowser = (...spots: Spot[]) => localStorage.setItem(STORAGE_KEY, JSON.stringify(spots))
-const repository = createLocalRepository(localStorage, async () => [macba])
+const SUGGESTED = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+let catalogue = [macba]
+const repository = createLocalRepository(localStorage, async () => catalogue)
 const click = (name: string) => userEvent.click(screen.getByRole('button', { name }))
 const heading = (name: string) => screen.findByRole('heading', { level: 2, name })
 
-async function start(initial: Account, changes: Partial<Omit<AccountService, 'spots'>> = {}) {
+async function start(initial: Account, changes: Partial<Omit<AccountService, 'spots' | 'review'>> = {}) {
   let end = () => {}
   const saved = new Map<string, Spot>([[own.id, own]])
   const service = {
@@ -40,6 +43,14 @@ async function start(initial: Account, changes: Partial<Omit<AccountService, 'sp
         return spot
       }),
       remove: vi.fn(async (id: string) => void saved.delete(id)),
+      propose: vi.fn(async (id: string) => void saved.set(id, { ...saved.get(id)!, proposal: { state: 'pending' } })),
+      withdraw: vi.fn(async (id: string) => void saved.set(id, { ...saved.get(id)!, proposal: undefined })),
+    },
+    review: {
+      list: vi.fn(async () => [...waiting]),
+      approve: vi.fn<AccountService['review']['approve']>(async () => {}),
+      reject: vi.fn<AccountService['review']['reject']>(async () => {}),
+      retire: vi.fn<AccountService['review']['retire']>(async () => {}),
     },
     resume: vi.fn(async () => initial),
     signIn: vi.fn(async () => {}),
@@ -56,6 +67,8 @@ async function start(initial: Account, changes: Partial<Omit<AccountService, 'sp
 
 beforeEach(() => {
   localStorage.clear()
+  waiting.length = 0
+  catalogue = [macba]
   history.replaceState(null, '', '/')
   vi.spyOn(console, 'warn').mockImplementation(() => {})
 })
@@ -263,4 +276,135 @@ test('si los spots de la cuenta no cargan, no dice que el spot del enlace se hay
   expect(screen.getByRole('alert')).toHaveTextContent("private spots aren't here")
   await click('Dismiss notice')
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+test('proponer un spot exige la declaración, avisa del más cercano y se puede retirar', async () => {
+  const { service } = await start(ready)
+  await userEvent.click(screen.getByRole('button', { name: /De mi cuenta/ }))
+  await click('Edit')
+  await userEvent.type(screen.getByRole('textbox', { name: 'City' }), 'Barcelona')
+  await userEvent.type(screen.getByRole('textbox', { name: 'Country' }), 'Spain')
+  await click('Save')
+  await click('Suggest for the public map')
+  expect(screen.getByText(/from "MACBA"/)).toBeInTheDocument()
+  await click('Send for review')
+  expect(service.spots.propose).not.toHaveBeenCalled()
+  await userEvent.click(screen.getByRole('checkbox', { name: /public place/ }))
+  await click('Send for review')
+  expect(service.spots.propose).toHaveBeenCalledWith(own.id)
+  expect(await screen.findByText(/We're reviewing it/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /De mi cuenta/ })).toHaveTextContent('In review')
+  expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+  await click('Withdraw')
+  expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument()
+})
+
+test('si faltan datos, dice cuáles en vez de enviarlo', async () => {
+  await start(ready)
+  await userEvent.click(screen.getByRole('button', { name: /De mi cuenta/ }))
+  await click('Suggest for the public map')
+  expect(screen.getByText(/fill in: city, country/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Send for review' })).not.toBeInTheDocument()
+})
+
+test('un spot rechazado dice por qué y se puede volver a proponer', async () => {
+  own.proposal = { state: 'rejected', reason: 'unsafe', note: 'Hay obras.' }
+  await start(ready)
+  delete own.proposal
+  await userEvent.click(screen.getByRole('button', { name: /De mi cuenta/ }))
+  expect(screen.getByText('Not accepted: safety risk. Hay obras.')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Suggest again' })).toBeInTheDocument()
+})
+
+const admin: Account = { ...ready, kind: 'ready', admin: true }
+const suggestion = (id: string, name: string): PendingProposal => ({
+  id, createdAt: '2026-12-17T10:00:00Z', spot: { ...mine, id: `spot-${id}`, name, city: 'Girona', country: 'Spain' },
+})
+
+test('quien no es administrador no ve la revisión', async () => {
+  const { service } = await start(ready)
+  await click('Account')
+  expect(screen.queryByRole('button', { name: /Review/ })).not.toBeInTheDocument()
+  expect(service.review.list).not.toHaveBeenCalled()
+})
+
+test('el administrador corrige y aprueba; se publica lo que ve', async () => {
+  waiting.push(suggestion('1', 'Plasa'), suggestion('2', 'Otro'))
+  const { service } = await start(admin)
+  await click('Account (2)')
+  await click('Review suggestions (2)')
+  expect(onMap()).toEqual(['MACBA', 'Plasa', 'Otro'])
+  await click('Edit')
+  await userEvent.clear(screen.getByRole('textbox', { name: 'Name' }))
+  await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'Plaza')
+  await click('Save')
+  await click('Approve')
+  expect(service.review.approve).toHaveBeenCalledWith('1', expect.objectContaining({ name: 'Plaza', city: 'Girona' }))
+  expect(await screen.findByRole('heading', { name: 'Otro' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Review (1)' })).toBeInTheDocument()
+  expect(service.spots.save).not.toHaveBeenCalled()
+})
+
+test('rechazar exige un motivo', async () => {
+  waiting.push(suggestion('1', 'Plasa'))
+  const { service } = await start(admin)
+  await click('Account (1)')
+  await click('Review suggestions (1)')
+  await click('Reject')
+  await click('Reject')
+  expect(service.review.reject).not.toHaveBeenCalled()
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Reason' }), 'Safety risk')
+  await userEvent.type(screen.getByRole('textbox', { name: /Note/ }), 'Hay obras')
+  await click('Reject')
+  expect(service.review.reject).toHaveBeenCalledWith('1', { reason: 'unsafe', note: 'Hay obras' })
+  expect(await screen.findByText('Nothing left to review.')).toBeInTheDocument()
+})
+
+test('si la propuesta ya se retiró, lo explica y sigue con las demás', async () => {
+  waiting.push(suggestion('1', 'Plasa'), suggestion('2', 'Otro'))
+  const { service } = await start(admin)
+  await click('Account (2)')
+  await click('Review suggestions (2)')
+  service.review.approve.mockRejectedValue(new UserError('This suggestion was withdrawn.'))
+  waiting.shift()
+  await click('Approve')
+  expect(await screen.findByRole('alert')).toHaveTextContent('This suggestion was withdrawn.')
+  expect(screen.getByRole('heading', { name: 'Otro' })).toBeInTheDocument()
+})
+
+test('con un fallo de red, las correcciones no se pierden', async () => {
+  waiting.push(suggestion('1', 'Plasa'))
+  const { service } = await start(admin)
+  await click('Account (1)')
+  await click('Review suggestions (1)')
+  await click('Edit')
+  await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), ' Nova')
+  await click('Save')
+  service.review.approve.mockRejectedValue(new TypeError('sin conexión'))
+  await click('Approve')
+  expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't approve it")
+  expect(screen.getByRole('heading', { name: 'Plasa Nova' })).toBeInTheDocument()
+})
+
+test('el administrador retira un spot propuesto, pero no los del catálogo', async () => {
+  catalogue = [macba, { ...macba, id: SUGGESTED, name: 'Propuesto' }]
+  const { service } = await start(admin)
+  await userEvent.click(screen.getByRole('button', { name: /MACBA/ }))
+  expect(screen.queryByRole('button', { name: 'Remove from the map' })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: /Propuesto/ }))
+  await click('Remove from the map')
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Reason' }), 'Private property')
+  await click('Remove')
+  expect(service.review.retire).toHaveBeenCalledWith(SUGGESTED, { reason: 'private-property', note: '' })
+  await waitFor(() => expect(onMap()).not.toContain('Propuesto'))
+})
+
+test('al acabar la sesión se cierra la revisión', async () => {
+  waiting.push(suggestion('1', 'Plasa'))
+  const { end } = await start(admin)
+  await click('Account (1)')
+  await click('Review suggestions (1)')
+  await end()
+  expect(document.body).not.toHaveTextContent('Plasa')
 })

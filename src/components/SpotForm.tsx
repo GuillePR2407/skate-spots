@@ -12,6 +12,8 @@ interface Props {
   title: string
   /** Se guarda en la cuenta, y no en este navegador. */
   inAccount?: boolean
+  /** Qué pasa al guardar, si no es uno de los casos normales. */
+  note?: string
   onSubmit(draft: SpotDraft): Promise<void>
   onCancel(): void
 }
@@ -27,7 +29,7 @@ function FieldError({ field, errors, label }: { field: keyof SpotDraft; errors: 
 
 const focusQuietly = (input: HTMLInputElement | null) => input?.focus({ preventScroll: true })
 
-export default function SpotForm({ initial, position, title, inAccount = false, onSubmit, onCancel }: Props) {
+export default function SpotForm({ initial, position, title, inAccount = false, note, onSubmit, onCancel }: Props) {
   const [draft, setDraft] = useState(initial)
   const [errors, setErrors] = useState<DraftErrors>({})
   const [saving, setSaving] = useState(false)
@@ -79,9 +81,9 @@ export default function SpotForm({ initial, position, title, inAccount = false, 
       <h2>{title}</h2>
       <p className="help">Tap the map or drag the marker to move the spot.</p>
       <p className="storage-note">
-        {inAccount
+        {note ?? (inAccount
           ? "This spot is private: it's saved in your account and only you can see it."
-          : 'Your spots are only saved in this browser. Nobody else can see them, and clearing your browsing data deletes them.'}
+          : 'Your spots are only saved in this browser. Nobody else can see them, and clearing your browsing data deletes them.')}
       </p>
       <label>
         Name
