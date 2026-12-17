@@ -3,20 +3,20 @@
 Última actualización: 2026-12-17. Para retomar, lee esto primero.
 
 **En una frase:** el mapa está publicado y lee los 25 spots de una base de datos propia. Las cuentas
-guardan spots privados, pero están ocultas al público. **Lo siguiente es probar la entrega 3 de la
-fase 2b con una cuenta real y diseñar la parte 2: proponer y aprobar spots.**
+guardan spots privados, pero están ocultas al público. **Lo siguiente es
+aprobar el diseño de la parte 2 de la fase 2b (proponer y aprobar spots) y construirla.**
 
 - Web: https://skate-spots.guillempr2003.workers.dev
-- Publicado en `main`: PR #3 a #12. La entrega 3 está en la rama `feat/private-spots`.
+- Todo lo hecho está fusionado en `main` y publicado (PR #3 a #13).
 
 ## Fases
 
 | Fase (ver [plan.md](plan.md)) | Estado |
 |---|---|
-| 1. Publicar el mapa | Hecha, salvo que un skater local revise los 25 spots |
+| 1. Publicar el mapa | Hecha |
 | 2a. Catálogo desde una API | Hecha |
-| 2b. Cuentas, parte 1: cuentas y spots privados | Entregas 1 y 2 hechas. La 3, pendiente de probar y fusionar |
-| 2b. Parte 2: proponer y aprobar spots | Sin diseñar |
+| 2b. Cuentas, parte 1: cuentas y spots privados | Hecha y probada con una cuenta real |
+| 2b. Parte 2: proponer y aprobar spots | Diseño escrito, pendiente de aprobar |
 | 2b. Parte 3: "confirmado por X personas" | Sin diseñar |
 | 3 en adelante: fotos y clips, app móvil, perfiles, eventos, feed | Sin empezar |
 
@@ -61,20 +61,14 @@ su clave `sb_publishable_` y los identificadores de Hyperdrive sí, porque no so
 
 ## Por hacer
 
-### 1. Fase 2b, entrega 3: cerrar el PR
-El código y sus tests están hechos. Falta:
-
-- [ ] Probarlo con una cuenta real en la versión de prueba antes de fusionar.
-
-Al importar se pierde la fecha de creación original: la API pone la del momento en que se guarda.
+### 1. Fase 2b, parte 2: proponer y aprobar spots
+- [ ] Aprobar el diseño: [2026-12-17-proposals-design.md](superpowers/specs/2026-12-17-proposals-design.md).
+- [ ] Entrega 1: migración, `seed.sql` y API.
+- [ ] Entrega 2: proponer desde la ficha y ver el estado.
+- [ ] Entrega 3: pantalla de revisión.
 
 ### 2. Después
-- [ ] Diseñar la parte 2 (proponer y aprobar) y la parte 3 (confirmar). Las reglas están en `plan.md`.
-
-### Pendiente del propietario
-- [ ] En Supabase, desactivar "Email" en "Authentication" → "Sign In / Providers". Seguía activado al
-      cerrar la sesión.
-- [ ] Que un skater local revise los 25 spots ([spot-sources.md](spot-sources.md)).
+- [ ] Diseñar la parte 3 (confirmar). Las reglas están en `plan.md`.
 
 ### Sin prisa
 - [ ] PR #1 y #2, de Dependabot: actualizan dos acciones de GitHub. Sin revisar.
