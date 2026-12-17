@@ -4,8 +4,8 @@
 
 **En una frase:** el mapa está publicado y lee los 25 spots de una base de datos propia. Las cuentas
 guardan spots privados, que se pueden proponer para el mapa público, pero están ocultas al público.
-El administrador ya puede añadir fotos desde el teléfono. **Siguiente: hacer las fotos de los spots y
-elegir la próxima entrega.**
+El administrador ya puede añadir fotos desde el teléfono. **Siguiente: la ubicación en el mapa y
+después las rutas.**
 
 - Web: https://skate-spots.guillempr2003.workers.dev
 - Todo lo hecho está fusionado en `main` y publicado (PR #3 a #18).
@@ -19,9 +19,9 @@ elegir la próxima entrega.**
 | 2b. Cuentas, parte 1: cuentas y spots privados | Hecha y probada con una cuenta real |
 | 2b. Parte 2: proponer y aprobar spots | Hecha y publicada (PR #17). Falta probar el recorrido completo con una cuenta real |
 | Rediseño: imagen del spot más cercano, Material 3 Expressive y versión móvil | Hecho (PR #15). Falta probarlo en un teléfono real y en Safari |
-| 2b. Parte 3: "confirmado por X personas" | Sin diseñar |
 | 3. Fotos y clips | Fotos del administrador: hechas y publicadas (PR #18). Clips y fotos de otras personas: sin empezar |
-| 4 en adelante: app móvil, perfiles, eventos, feed | Sin empezar |
+| Ubicación y rutas | Decididas ([plan.md](plan.md)). Sin empezar |
+| Después: app móvil, abrir las cuentas, perfiles, comentarios, eventos, feed | Sin empezar |
 
 ## Qué hace hoy
 
@@ -83,8 +83,14 @@ su clave `sb_publishable_` y los identificadores de Hyperdrive sí, porque no so
 - [ ] Probar con una cuenta real el recorrido de un spot nuevo: añadir, proponer, aprobar y ponerle fotos.
 - [ ] Anotar lo que moleste al usarla en la calle.
 
-### 2. Próxima entrega, por elegir
-- Diseñar la parte 3 de las cuentas ("confirmado por X personas"). Las reglas están en `plan.md`.
+### 2. Próximas entregas
+- [ ] Ubicación: un punto azul que se mueve contigo al pulsar "Locate me".
+- [ ] Rutas: un botón "Plan route" junto a "Locate me" activa un modo para tocar spots en el mapa o en la lista. Abajo
+      quedan el número de elegidos, "Open in Google Maps" y "Cancel". Antes de publicarlas, probar en un
+      teléfono cuántas paradas muestra Google.
+
+Más adelante, sin orden decidido:
+
 - Elegir la portada o cambiar el orden de las fotos. Hoy la portada es la más antigua.
 - Clips, enlazados de YouTube o Instagram.
 - Fotos de otras personas. Necesita reglas de moderación y abrir antes las cuentas.
