@@ -3,11 +3,11 @@
 Última actualización: 2026-12-17. Para retomar, lee esto primero.
 
 **En una frase:** el mapa está publicado y lee los 25 spots de una base de datos propia. Las cuentas
-guardan spots privados, pero están ocultas al público. **En marcha: la
-parte 2 de la fase 2b, proponer y aprobar spots.**
+guardan spots privados, pero están ocultas al público. El diseño nuevo ya está publicado. **Siguiente en
+la lista: las pantallas para proponer y aprobar spots. El orden de lo que viene está por decidir.**
 
 - Web: https://skate-spots.guillempr2003.workers.dev
-- Todo lo hecho está fusionado en `main` y publicado (PR #3 a #14).
+- Todo lo hecho está fusionado en `main` y publicado (PR #3 a #15).
 
 ## Fases
 
@@ -17,6 +17,7 @@ parte 2 de la fase 2b, proponer y aprobar spots.**
 | 2a. Catálogo desde una API | Hecha |
 | 2b. Cuentas, parte 1: cuentas y spots privados | Hecha y probada con una cuenta real |
 | 2b. Parte 2: proponer y aprobar spots | Diseño aprobado. Entrega 1 (base de datos y API) hecha; faltan las pantallas |
+| Rediseño: imagen del spot más cercano, Material 3 Expressive y versión móvil | Hecho (PR #15). Falta probarlo en un teléfono real y en Safari |
 | 2b. Parte 3: "confirmado por X personas" | Sin diseñar |
 | 3 en adelante: fotos y clips, app móvil, perfiles, eventos, feed | Sin empezar |
 
@@ -28,6 +29,8 @@ parte 2 de la fase 2b, proponer y aprobar spots.**
 - Aún no hay fotos: `SpotImage` dibuja los obstáculos de cada spot sobre el color de su tipo.
 - El diseño sigue Material 3 Expressive con colores propios y sin librerías: todo está en `src/styles.css`. Cada tipo de spot
   tiene su forma en `src/shapes.ts`.
+- En móvil, la lista es un panel que se abre desde abajo y se cierra tocando el mapa. El tema y la cuenta están
+  en el menú que se abre desde el nombre de la aplicación.
 - Ficha de cada spot, con "Get directions" y un enlace para compartirlo.
 - Sin cuenta, los spots que añade cada persona se guardan solo en su navegador.
 - Si la API falla, tarda más de 4 segundos o devuelve datos no válidos, la web usa el catálogo que lleva incluido.
@@ -76,6 +79,9 @@ Diseño: [2026-12-17-proposals-design.md](superpowers/specs/2026-12-17-proposals
 
 ### 2. Después
 - [ ] Diseñar la parte 3 (confirmar). Las reglas están en `plan.md`.
+- [ ] Fotos. Hay que decidir dónde se guardan, quién puede subirlas y con qué permiso. Se puede empezar con
+      fotos propias de los 25 spots, sin que nadie más suba nada: solo cambia `SpotImage`.
+- [ ] Probar la web en un teléfono real y en Safari.
 
 ### Sin prisa
 - [ ] PR #1 y #2, de Dependabot: actualizan dos acciones de GitHub. Sin revisar.
