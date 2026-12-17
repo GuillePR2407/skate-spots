@@ -10,8 +10,8 @@ import type { Coordinates, Spot } from '../spots/types'
 import { isNarrow } from '../screen'
 import { shapeStyle } from '../shapes'
 import type { Theme } from '../theme'
-import Icon from './Icon'
 import SpotImage from './SpotImage'
+import UserLocation from './UserLocation'
 import 'leaflet/dist/leaflet.css'
 
 export interface SpotMapProps {
@@ -37,7 +37,6 @@ export interface SpotMapProps {
 
 const START_ZOOM = 13
 const SPOT_ZOOM = 15
-const LOCATE_ZOOM = 14
 
 /** Parte de la pantalla que ocupa en móvil el panel abierto. La misma que --sheet en styles.css. */
 const SHEET = 0.72
@@ -275,8 +274,6 @@ function Behavior({ selected, draft, overlay, behindPanel, picking, onPick, onTa
       else onTap()
     },
     moveend: reportCenter,
-    locationfound: ({ latlng, bounds }) => showAt(latlng, Math.min(map.getBoundsZoom(bounds), LOCATE_ZOOM), covered()),
-    locationerror: onLocateError,
   })
 
   useEffect(() => {
@@ -313,20 +310,7 @@ function Behavior({ selected, draft, overlay, behindPanel, picking, onPick, onTa
     return () => observer.disconnect()
   }, [map, showAt, covered])
 
-  return (
-    <button
-      type="button"
-      className="locate"
-      // Leaflet escucha en el contenedor: sin esto, el botón contaría como pulsar en el mapa.
-      ref={(button) => {
-        if (button) L.DomEvent.disableClickPropagation(button)
-      }}
-      onClick={() => map.locate()}
-    >
-      <Icon name="locate" />
-      Locate me
-    </button>
-  )
+  return <UserLocation onShow={(at, zoom) => showAt(at, zoom, covered())} onError={onLocateError} />
 }
 
 export default function SpotMap(props: SpotMapProps) {
