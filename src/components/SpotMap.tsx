@@ -33,6 +33,10 @@ export interface SpotMapProps {
   /** Centro de la parte visible del mapa. Avisa al terminar cada movimiento, no durante el arrastre. */
   onCenterChange(center: Coordinates): void
   onLocateError(): void
+  /** Dónde está quien mira el mapa, cuando ha pulsado "Locate me". */
+  onUserMove(at: Coordinates | null): void
+  /** Identificadores de las paradas, en orden. Con null no se está eligiendo una ruta. */
+  route: readonly string[] | null
 }
 
 const START_ZOOM = 13
@@ -80,11 +84,13 @@ function Tiles({ theme }: { theme: Theme }) {
   ))
 }
 
-function Pin({ spot, selected, featured, onSelect }: {
+function Pin({ spot, selected, featured, stop, onSelect }: {
   spot: Spot
   selected: boolean
   /** Es el más cercano al centro: se ve en grande, con su imagen y su nombre. */
   featured: boolean
+  /** Su número en la ruta, desde 1. */
+  stop?: number
   onSelect(id: string): void
 }) {
   // El icono no depende de si está elegido: al cambiarlo, Leaflet crea otro elemento y no habría transición.
@@ -121,6 +127,11 @@ function Pin({ spot, selected, featured, onSelect }: {
     host?.classList.toggle('pin-selected', selected)
   }, [host, selected])
 
+  useEffect(() => {
+    if (stop === undefined) host?.removeAttribute('data-stop')
+    else host?.setAttribute('data-stop', String(stop))
+  }, [host, stop])
+
   return (
     <>
       <Marker
@@ -128,7 +139,7 @@ function Pin({ spot, selected, featured, onSelect }: {
         position={[spot.lat, spot.lng]}
         icon={icon}
         title={spot.name}
-        zIndexOffset={selected || featured ? 1000 : 0}
+        zIndexOffset={selected || featured || stop ? 1000 : 0}
         eventHandlers={{ click: () => onSelect(spot.id) }}
       />
       {host &&
@@ -151,7 +162,7 @@ function Pin({ spot, selected, featured, onSelect }: {
 const ROOM = { narrow: { side: 84, above: 175 }, wide: { side: 115, above: 230 } }
 
 /** Los marcadores. El más cercano al centro se ve en grande y va cambiando mientras se mueve el mapa. */
-function Pins({ spots, selectedId, picking, onSelect }: Pick<SpotMapProps, 'spots' | 'selectedId' | 'picking' | 'onSelect'>) {
+function Pins({ spots, selectedId, picking, route, onSelect }: Pick<SpotMapProps, 'spots' | 'selectedId' | 'picking' | 'route' | 'onSelect'>) {
   const [nearest, setNearest] = useState<string | null>(null)
   const frame = useRef(0)
   const map = useMap()
@@ -178,14 +189,15 @@ function Pins({ spots, selectedId, picking, onSelect }: Pick<SpotMapProps, 'spot
     return () => cancelAnimationFrame(frame.current)
   }, [update])
 
-  // Con un spot elegido, su imagen ya está en la ficha.
-  const featured = selectedId === null && !picking ? nearest : null
+  // Con un spot elegido, su imagen ya está en la ficha. Al elegir una ruta taparía otros spots.
+  const featured = selectedId === null && !picking && !route ? nearest : null
   return spots.map((spot) => (
     <Pin
       key={spot.id}
       spot={spot}
       selected={spot.id === selectedId}
       featured={spot.id === featured}
+      stop={route?.includes(spot.id) ? route.indexOf(spot.id) + 1 : undefined}
       onSelect={onSelect}
     />
   ))
@@ -225,7 +237,7 @@ function coveredByPanel(map: L.Map): number {
   return Math.max(0, map.getContainer().getBoundingClientRect().bottom - window.innerHeight * (1 - SHEET))
 }
 
-function Behavior({ selected, draft, overlay, behindPanel, picking, onPick, onTap, onCenterChange, onLocateError }: {
+function Behavior({ selected, draft, overlay, behindPanel, picking, onPick, onTap, onCenterChange, onLocateError, onUserMove }: {
   selected: Spot | undefined
   draft: Coordinates | null
   overlay: RefObject<HTMLElement | null>
@@ -235,6 +247,7 @@ function Behavior({ selected, draft, overlay, behindPanel, picking, onPick, onTa
   onTap(): void
   onCenterChange(center: Coordinates): void
   onLocateError(): void
+  onUserMove(at: Coordinates | null): void
 }) {
   const map = useMap()
   // Lo que hay que mantener en el centro visible cuando el mapa cambia de tamaño.
@@ -310,17 +323,17 @@ function Behavior({ selected, draft, overlay, behindPanel, picking, onPick, onTa
     return () => observer.disconnect()
   }, [map, showAt, covered])
 
-  return <UserLocation onShow={(at, zoom) => showAt(at, zoom, covered())} onError={onLocateError} />
+  return <UserLocation onShow={(at, zoom) => showAt(at, zoom, covered())} onMove={onUserMove} onError={onLocateError} />
 }
 
 export default function SpotMap(props: SpotMapProps) {
-  const { theme, spots, selectedId, overlay, behindPanel, picking, draft, onSelect, onPick, onTap, onCenterChange, onLocateError } = props
+  const { theme, spots, selectedId, overlay, behindPanel, picking, draft, onSelect, onPick, onTap, onCenterChange, onLocateError, onUserMove, route } = props
   return (
     <div className={picking ? 'map picking' : 'map'}>
       <MapContainer center={START_CENTER} zoom={START_ZOOM} minZoom={1} zoomSnap={0.25} worldCopyJump zoomControl={false}>
         <Tiles theme={theme} />
         <ZoomControl position="topright" zoomInTitle="Zoom in" zoomOutTitle="Zoom out" />
-        <Pins spots={spots} selectedId={selectedId} picking={picking} onSelect={onSelect} />
+        <Pins spots={spots} selectedId={selectedId} picking={picking} route={route} onSelect={onSelect} />
         {draft && <DraftPin at={draft} onMove={onPick} />}
         <Behavior
           selected={spots.find((spot) => spot.id === selectedId)}
@@ -332,6 +345,7 @@ export default function SpotMap(props: SpotMapProps) {
           onTap={onTap}
           onCenterChange={onCenterChange}
           onLocateError={onLocateError}
+          onUserMove={onUserMove}
         />
       </MapContainer>
     </div>

@@ -23,6 +23,7 @@ import { shapeStyle } from './shapes'
 import { createCatalogue } from './spots/catalogue'
 import { START_CENTER } from './spots/curated'
 import { filterSpots, findNearby, isSuggested, sortByDistance, toDraft } from './spots/logic'
+import { MAX_STOPS, SAFE_STOPS_ON_PHONE, routeUrl, shortestOrder } from './spots/route'
 import { browserStorage, createLocalRepository } from './spots/repository'
 import type { SpotRepository } from './spots/repository'
 import { readLinkedSpot, shareSpot, showInAddressBar } from './spotLink'
@@ -37,6 +38,8 @@ type Mode =
   | { kind: 'browse' }
   | { kind: 'account' }
   | { kind: 'picking' }
+  /** Elegir spots para una ruta, en el orden en que se han pulsado. */
+  | { kind: 'route'; ids: string[] }
   /** Revisar propuestas. Sin id, o si ya no está, se ve la más antigua. */
   | { kind: 'review'; id?: string }
   /** `correcting` es la propuesta que se corrige antes de aprobarla. */
@@ -49,6 +52,13 @@ const accountService = accountsEnabled() ? createAccountService() : null
 const emptyDraft = (lat: number, lng: number): SpotDraft => ({
   name: '', city: '', country: '', lat, lng, type: 'street', status: 'active', description: '', obstacles: [],
 })
+
+function routeHint(stops: Spot[], located: boolean) {
+  if (stops.length === 0) return 'Tap the spots you want to visit'
+  const count = `${stops.length} of ${MAX_STOPS} spots.`
+  if (isNarrow() && stops.length > SAFE_STOPS_ON_PHONE) return `${count} Google Maps may show fewer stops in the browser than in its app.`
+  return located || stops.length === 1 ? count : `${count} Starts at ${stops[0].name}. Tap "Locate me" to start where you are.`
+}
 
 interface Props {
   repository?: SpotRepository
@@ -84,6 +94,7 @@ export default function App({ repository = localRepository, accounts = accountSe
   const { theme, toggle: toggleTheme } = useTheme()
   const [center, setCenter] = useState<Coordinates>(START_CENTER)
   const card = useRef<HTMLElement>(null)
+  const [here, setHere] = useState<Coordinates | null>(null)
   const [filters, setFilters] = useState(NO_FILTERS)
   // El id del enlace con el que se abrió la página, hasta que se use o se descarte.
   const [linkedId, setLinkedId] = useState(readLinkedSpot)
@@ -112,6 +123,10 @@ export default function App({ repository = localRepository, accounts = accountSe
   const accountOpen = mode.kind === 'account' || (!placing && accountState.account.kind === 'unfinished')
   const visible = filterSpots(spots, filters)
   const proposal = reviewing ? (review.pending?.find(({ id }) => id === mode.id) ?? review.pending?.[0]) : undefined
+  // Un spot borrado o de una cuenta cerrada deja de ser una parada.
+  const chosen = mode.kind === 'route' ? mode.ids.flatMap((id) => spots.find((spot) => spot.id === id) ?? []) : null
+  const stops = chosen && shortestOrder(chosen, here)
+  const route = stops && stops.map(({ id }) => id)
   const selected = visible.find((spot) => spot.id === selectedId)
   const { shown, leaving } = useLeaving(
     placing ? undefined : selected,
@@ -144,6 +159,13 @@ export default function App({ repository = localRepository, accounts = accountSe
     setLinkedId(null)
     setSelectedId(id)
     if (id !== null) setListOpen(false)
+  }
+
+  function toggleStop(id: string) {
+    const ids = (chosen ?? []).map((spot) => spot.id)
+    if (ids.includes(id)) setMode({ kind: 'route', ids: ids.filter((other) => other !== id) })
+    else if (ids.length < MAX_STOPS) setMode({ kind: 'route', ids: [...ids, id] })
+    else setNotice(`You can choose up to ${MAX_STOPS} spots.`)
   }
 
   async function importAll() {
@@ -260,7 +282,8 @@ export default function App({ repository = localRepository, accounts = accountSe
               ? [...publicSpots, ...(review.pending ?? []).map(({ spot }) => spot)]
               : mode.kind === 'form' && mode.correcting
                 ? publicSpots
-                : visible
+                : // Las paradas no desaparecen del mapa al filtrar.
+                  [...visible, ...(stops ?? []).filter((stop) => !visible.includes(stop))]
           }
           selectedId={reviewing ? (proposal?.spot.id ?? null) : (selected?.id ?? null)}
           overlay={card}
@@ -268,6 +291,7 @@ export default function App({ repository = localRepository, accounts = accountSe
           picking={placing}
           draft={mode.kind === 'form' ? mode.position : null}
           onSelect={(id) => {
+            if (route) return toggleStop(id)
             if (!reviewing) return select(id)
             const chosen = review.pending?.find(({ spot }) => spot.id === id)
             if (chosen) setMode({ kind: 'review', id: chosen.id })
@@ -285,6 +309,8 @@ export default function App({ repository = localRepository, accounts = accountSe
             if (mode.kind === 'account' && isNarrow()) setMode(BROWSE)
           }}
           onCenterChange={setCenter}
+          onUserMove={setHere}
+          route={route}
           onLocateError={() =>
             setNotice("Couldn't get your location. Check your browser's location permission.")
           }
@@ -305,6 +331,25 @@ export default function App({ repository = localRepository, accounts = accountSe
           <div className="hint">
             <p role="status">Tap the map where the spot is</p>
           </div>
+        )}
+        {stops && (
+          <div className="hint">
+            <p role="status">{routeHint(stops, here !== null)}</p>
+          </div>
+        )}
+        {mode.kind === 'browse' && !accountOpen && (
+          <button
+            type="button"
+            className="plan-route"
+            onClick={() => {
+              select(null)
+              setListOpen(false)
+              setMode({ kind: 'route', ids: [] })
+            }}
+          >
+            <Icon name="route" />
+            Plan route
+          </button>
         )}
         {shown && (
           <SpotCard
@@ -346,14 +391,14 @@ export default function App({ repository = localRepository, accounts = accountSe
       <aside className={listOpen || accountOpen || reviewing || mode.kind === 'form' ? 'panel open' : 'panel'}>
         <AppMenu badge={waiting > 0}>
           <ThemeToggle theme={theme} onToggle={toggleTheme} />
-          {accounts && !placing && !accountOpen && !reviewing && (
+          {accounts && !placing && !accountOpen && !reviewing && !route && (
             <button type="button" className="account-button" onClick={() => setMode({ kind: 'account' })}>
               <Icon name="person" />
               {accountState.account.kind !== 'ready' ? 'Sign in' : waiting > 0 ? `Account (${waiting})` : 'Account'}
             </button>
           )}
         </AppMenu>
-        {mode.kind === 'browse' && !accountOpen && <SheetHandle open={listOpen} onChange={setListOpen} />}
+        {(mode.kind === 'browse' || route) && !accountOpen && <SheetHandle open={listOpen} onChange={setListOpen} />}
         {mode.kind === 'form' ? (
           <SpotForm
             key={mode.correcting?.id ?? mode.editing?.id ?? 'new'}
@@ -429,11 +474,27 @@ export default function App({ repository = localRepository, accounts = accountSe
                 selectedId={selected?.id ?? null}
                 signedIn={signedIn}
                 onFiltersChange={applyFilters}
-                onSelect={select}
+                onSelect={route ? toggleStop : select}
+                route={route}
               />
             )}
             <div className="dock">
-              {mode.kind === 'picking' ? (
+              {stops ? (
+                <>
+                  <button type="button" className="cancel" onClick={() => setMode(BROWSE)}>
+                    Cancel
+                  </button>
+                  {stops.length > 0 ? (
+                    <a className="button primary" href={routeUrl(stops, here !== null)} target="_blank" rel="noreferrer">
+                      {`Open in Google Maps (${stops.length})`}
+                    </a>
+                  ) : (
+                    <button type="button" className="primary" disabled>
+                      Open in Google Maps
+                    </button>
+                  )}
+                </>
+              ) : mode.kind === 'picking' ? (
                 <button type="button" onClick={() => setMode(BROWSE)}>
                   Cancel
                 </button>
