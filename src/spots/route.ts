@@ -57,11 +57,11 @@ const text = ({ lat, lng }: Coordinates) => `${lat},${lng}`
 
 /**
  * Ruta en Google Maps, en el orden recibido. Con `fromHere`, Google empieza donde esté la persona; si no, en la
- * primera parada. Con una sola parada siempre empieza donde esté.
+ * primera parada. Con una sola parada siempre empieza donde esté. Sale andando, y allí se puede cambiar.
  */
 export function routeUrl(stops: readonly Coordinates[], fromHere: boolean): string {
   const points = stops.map(text)
-  const url = new URL('https://www.google.com/maps/dir/?api=1')
+  const url = new URL('https://www.google.com/maps/dir/?api=1&travelmode=walking')
   if (!fromHere && points.length > 1) url.searchParams.set('origin', points.shift()!)
   url.searchParams.set('destination', points.pop()!)
   if (points.length > 0) url.searchParams.set('waypoints', points.join('|'))

@@ -42,8 +42,8 @@ Es un proyecto de portfolio y aprendizaje full-stack, hecho por una sola persona
   Los spots privados solo los ve su dueño. No hay mensajes privados.
 - **Ubicación:** solo se pide al pulsar "Locate me". No se guarda ni se envía a nuestro servidor.
 - **Rutas:** las puede usar cualquiera, sin cuenta, con hasta 10 spots, también los privados propios. La web los ordena
-  para acortar el recorrido en línea recta desde la ubicación o, si no la hay, desde el primero elegido. El
-  transporte se elige en Google Maps. En el navegador del móvil, Google solo garantiza 4 spots: a partir del
+  para acortar el recorrido en línea recta desde la ubicación o, si no la hay, desde el primero elegido. Se abre
+  andando, y el transporte se puede cambiar en Google Maps. En el navegador del móvil, Google solo garantiza 4 spots: a partir del
   quinto se avisa.
 - **Comentarios:** solo texto, hasta 500 caracteres, sin respuestas, del más nuevo al más antiguo y con su fecha. Se
   leen sin cuenta. Firma un nombre de usuario elegido, nunca el nombre ni el email de Google. El autor borra

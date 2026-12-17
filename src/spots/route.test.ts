@@ -45,14 +45,14 @@ const params = (stops: Coordinates[], fromHere: boolean) =>
   Object.fromEntries(new URL(routeUrl(stops, fromHere)).searchParams)
 
 test('desde la ubicación, Google decide el origen', () => {
-  expect(params([at(1), at(2), at(3)], true)).toEqual({ api: '1', destination: '41,3', waypoints: '41,1|41,2' })
+  expect(params([at(1), at(2), at(3)], true)).toEqual({ api: '1', travelmode: 'walking', destination: '41,3', waypoints: '41,1|41,2' })
 })
 test('sin ubicación, el origen es la primera parada', () => {
-  expect(params([at(1), at(2), at(3)], false)).toEqual({ api: '1', origin: '41,1', destination: '41,3', waypoints: '41,2' })
-  expect(params([at(1), at(2)], false)).toEqual({ api: '1', origin: '41,1', destination: '41,2' })
+  expect(params([at(1), at(2), at(3)], false)).toEqual({ api: '1', travelmode: 'walking', origin: '41,1', destination: '41,3', waypoints: '41,2' })
+  expect(params([at(1), at(2)], false)).toEqual({ api: '1', travelmode: 'walking', origin: '41,1', destination: '41,2' })
 })
 test('con una sola parada es el destino', () => {
-  expect(params([at(1)], false)).toEqual({ api: '1', destination: '41,1' })
+  expect(params([at(1)], false)).toEqual({ api: '1', travelmode: 'walking', destination: '41,1' })
 })
 test('con el máximo cabe en lo que admite Google', () => {
   const stops = Array.from({ length: MAX_STOPS }, (_, i) => ({ lat: -41.123456789012, lng: -120.12345678901 - i }))
