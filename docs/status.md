@@ -106,7 +106,7 @@ Diseño: [2026-12-17-proposals-design.md](superpowers/specs/2026-12-17-proposals
 ## Cómo comprobar que todo está bien
 
     npm ci
-    npm test            # 314 tests el 2026-12-17
+    npm test            # 316 tests el 2026-12-17
     npm run lint
     npm run typecheck
     npm run build

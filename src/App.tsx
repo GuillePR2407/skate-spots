@@ -6,14 +6,17 @@ import { createAccountService } from './account/service'
 import type { AccountService } from './account/service'
 import { useAccount } from './account/useAccount'
 import AccountPanel from './components/AccountPanel'
+import AppMenu from './components/AppMenu'
 import Icon from './components/Icon'
 import ImportSpots from './components/ImportSpots'
+import SheetHandle from './components/SheetHandle'
 import SpotCard from './components/SpotCard'
 import SpotForm from './components/SpotForm'
 import SpotList from './components/SpotList'
 import SpotMap from './components/SpotMap'
 import ThemeToggle from './components/ThemeToggle'
 import { useLeaving } from './motion'
+import { isNarrow } from './screen'
 import { shapeStyle } from './shapes'
 import { createCatalogue } from './spots/catalogue'
 import { START_CENTER } from './spots/curated'
@@ -193,6 +196,11 @@ export default function App({ repository = localRepository, accounts = accountSe
                 : { kind: 'form', initial: emptyDraft(lat, lng), position: { lat, lng } },
             )
           }
+          onTap={() => {
+            // En móvil, tocar el mapa que asoma por encima del panel es volver a él.
+            setListOpen(false)
+            if (mode.kind === 'account' && isNarrow()) setMode(BROWSE)
+          }}
           onCenterChange={setCenter}
           onLocateError={() =>
             setNotice("Couldn't get your location. Check your browser's location permission.")
@@ -213,9 +221,6 @@ export default function App({ repository = localRepository, accounts = accountSe
         {mode.kind === 'picking' && (
           <div className="hint">
             <p role="status">Tap the map where the spot is</p>
-            <button type="button" onClick={() => setMode(BROWSE)}>
-              Cancel
-            </button>
           </div>
         )}
         {shown && (
@@ -237,26 +242,16 @@ export default function App({ repository = localRepository, accounts = accountSe
         )}
       </main>
       <aside className={listOpen || accountOpen || mode.kind === 'form' ? 'panel open' : 'panel'}>
-        <header>
-          <h1>Skate Spots</h1>
+        <AppMenu>
           <ThemeToggle theme={theme} onToggle={toggleTheme} />
           {accounts && !placing && !accountOpen && (
             <button type="button" className="account-button" onClick={() => setMode({ kind: 'account' })}>
+              <Icon name="person" />
               {accountState.account.kind === 'ready' ? 'Account' : 'Sign in'}
             </button>
           )}
-          {mode.kind === 'browse' && !accountOpen && (
-            <button
-              type="button"
-              className="toggle"
-              aria-expanded={listOpen}
-              onClick={() => setListOpen(!listOpen)}
-            >
-              <Icon name={listOpen ? 'map' : 'list'} />
-              {listOpen ? 'View map' : 'View list'}
-            </button>
-          )}
-        </header>
+        </AppMenu>
+        {mode.kind === 'browse' && !accountOpen && <SheetHandle open={listOpen} onChange={setListOpen} />}
         {mode.kind === 'form' ? (
           <SpotForm
             key={mode.editing?.id ?? 'new'}
@@ -299,20 +294,32 @@ export default function App({ repository = localRepository, accounts = accountSe
                 onSelect={select}
               />
             )}
-            {mode.kind === 'browse' && (
-              <button
-                type="button"
-                className="primary add"
-                onClick={() => {
-                  setListOpen(false)
-                  select(null)
-                  setMode({ kind: 'picking' })
-                }}
-              >
-                <Icon name="add" />
-                Add spot
-              </button>
-            )}
+            <div className="dock">
+              {mode.kind === 'picking' ? (
+                <button type="button" onClick={() => setMode(BROWSE)}>
+                  Cancel
+                </button>
+              ) : (
+                <>
+                  <button type="button" className="toggle" onClick={() => setListOpen(true)}>
+                    <Icon name="list" />
+                    View list
+                  </button>
+                  <button
+                    type="button"
+                    className="primary add"
+                    onClick={() => {
+                      setListOpen(false)
+                      select(null)
+                      setMode({ kind: 'picking' })
+                    }}
+                  >
+                    <Icon name="add" />
+                    Add spot
+                  </button>
+                </>
+              )}
+            </div>
           </>
         )}
       </aside>

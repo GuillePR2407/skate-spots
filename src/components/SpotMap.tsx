@@ -7,6 +7,7 @@ import { prefersStill } from '../motion'
 import { START_CENTER } from '../spots/curated'
 import { pickFeatured } from '../spots/featured'
 import type { Coordinates, Spot } from '../spots/types'
+import { isNarrow } from '../screen'
 import { shapeStyle } from '../shapes'
 import type { Theme } from '../theme'
 import Icon from './Icon'
@@ -23,6 +24,8 @@ export interface SpotMapProps {
   draft: { lat: number; lng: number } | null
   onSelect(id: string): void
   onPick(lat: number, lng: number): void
+  /** Se ha pulsado el mapa, fuera de los marcadores y sin estar eligiendo un punto. */
+  onTap(): void
   /** Ficha que flota sobre el mapa y que en móvil tapa la parte de abajo. */
   overlay: RefObject<HTMLElement | null>
   /** Centro de la parte visible del mapa. Avisa al terminar cada movimiento, no durante el arrastre. */
@@ -33,9 +36,6 @@ export interface SpotMapProps {
 const START_ZOOM = 13
 const SPOT_ZOOM = 15
 const LOCATE_ZOOM = 14
-
-/** Móvil. El mismo ancho que en styles.css. */
-const isNarrow = () => window.matchMedia('(max-width: 767px)').matches
 
 /** Parte de la pantalla que ocupa en móvil el panel abierto. La misma que --sheet en styles.css. */
 const SHEET = 0.72
@@ -224,12 +224,13 @@ function coveredByPanel(map: L.Map): number {
   return Math.max(0, map.getContainer().getBoundingClientRect().bottom - window.innerHeight * (1 - SHEET))
 }
 
-function Behavior({ selected, draft, overlay, picking, onPick, onCenterChange, onLocateError }: {
+function Behavior({ selected, draft, overlay, picking, onPick, onTap, onCenterChange, onLocateError }: {
   selected: Spot | undefined
   draft: Coordinates | null
   overlay: RefObject<HTMLElement | null>
   picking: boolean
   onPick(lat: number, lng: number): void
+  onTap(): void
   onCenterChange(center: Coordinates): void
   onLocateError(): void
 }) {
@@ -265,6 +266,7 @@ function Behavior({ selected, draft, overlay, picking, onPick, onCenterChange, o
   useMapEvents({
     click: ({ latlng }) => {
       if (picking) onPick(latlng.lat, latlng.lng)
+      else onTap()
     },
     moveend: reportCenter,
     locationfound: ({ latlng, bounds }) => showAt(latlng, Math.min(map.getBoundsZoom(bounds), LOCATE_ZOOM), covered()),
@@ -322,7 +324,7 @@ function Behavior({ selected, draft, overlay, picking, onPick, onCenterChange, o
 }
 
 export default function SpotMap(props: SpotMapProps) {
-  const { theme, spots, selectedId, overlay, picking, draft, onSelect, onPick, onCenterChange, onLocateError } = props
+  const { theme, spots, selectedId, overlay, picking, draft, onSelect, onPick, onTap, onCenterChange, onLocateError } = props
   return (
     <div className={picking ? 'map picking' : 'map'}>
       <MapContainer center={START_CENTER} zoom={START_ZOOM} minZoom={1} zoomSnap={0.25} worldCopyJump zoomControl={false}>
@@ -336,6 +338,7 @@ export default function SpotMap(props: SpotMapProps) {
           overlay={overlay}
           picking={picking}
           onPick={onPick}
+          onTap={onTap}
           onCenterChange={onCenterChange}
           onLocateError={onLocateError}
         />
