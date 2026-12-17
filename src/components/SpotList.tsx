@@ -1,8 +1,10 @@
 import { useRef } from 'react'
 import { useSlidingRows } from '../motion'
+import { shapeStyle } from '../shapes'
 import { distanceBetween, formatDistance, storageLabel } from '../spots/logic'
 import { OBSTACLE_LABELS, TYPE_LABELS } from '../spots/types'
 import type { Coordinates, Spot, SpotFilters, SpotType } from '../spots/types'
+import Icon from './Icon'
 import SpotImage from './SpotImage'
 
 interface Props {
@@ -26,14 +28,16 @@ export default function SpotList(props: Props) {
   useSlidingRows(rows, spots.map(({ id }) => id).join())
   return (
     <div className="spot-list">
-      <input
-        className="search"
-        type="search"
-        aria-label="Search spot or city"
-        placeholder="Search spot or city"
-        value={filters.query}
-        onChange={(event) => onFiltersChange({ ...filters, query: event.target.value })}
-      />
+      <div className="search">
+        <Icon name="search" />
+        <input
+          type="search"
+          aria-label="Search spot or city"
+          placeholder="Search spot or city"
+          value={filters.query}
+          onChange={(event) => onFiltersChange({ ...filters, query: event.target.value })}
+        />
+      </div>
       <div className="filters" role="group" aria-label="Filter by type">
         {TYPES.map(([value, label]) => (
           <button
@@ -77,10 +81,11 @@ export default function SpotList(props: Props) {
                 <button
                   type="button"
                   className="row"
+                  style={shapeStyle(spot.type)}
                   aria-current={spot.id === selectedId || undefined}
                   onClick={() => onSelect(spot.id)}
                 >
-                  <SpotImage spot={spot} />
+                  <SpotImage spot={spot} square />
                   <span className="row-text">
                     <span className="row-name">{spot.name}</span>{' '}
                     <span className="row-kind">{storage ?? TYPE_LABELS[spot.type]}</span>

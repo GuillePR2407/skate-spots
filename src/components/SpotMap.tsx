@@ -7,7 +7,9 @@ import { prefersStill } from '../motion'
 import { START_CENTER } from '../spots/curated'
 import { pickFeatured } from '../spots/featured'
 import type { Coordinates, Spot } from '../spots/types'
+import { shapeStyle } from '../shapes'
 import type { Theme } from '../theme'
+import Icon from './Icon'
 import SpotImage from './SpotImage'
 import 'leaflet/dist/leaflet.css'
 
@@ -132,8 +134,10 @@ function Pin({ spot, selected, featured, onSelect }: {
         everFeatured &&
         createPortal(
           // El marcador ya dice el nombre en su título.
-          <span className={featured ? 'sticker shown' : 'sticker'} aria-hidden="true">
-            <SpotImage spot={spot} />
+          <span className={featured ? 'sticker shown' : 'sticker'} style={shapeStyle(spot.type)} aria-hidden="true">
+            <span className="sticker-shape">
+              <SpotImage spot={spot} square />
+            </span>
             <span className="sticker-name">{spot.name}</span>
           </span>,
           host,
@@ -311,6 +315,7 @@ function Behavior({ selected, draft, overlay, picking, onPick, onCenterChange, o
       }}
       onClick={() => map.locate()}
     >
+      <Icon name="locate" />
       Locate me
     </button>
   )

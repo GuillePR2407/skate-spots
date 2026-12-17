@@ -65,7 +65,11 @@ function Skateboard({ x, scale }: { x: number; scale: number }) {
  * Imagen de un spot. Mientras no haya fotos, es un dibujo con sus propios obstáculos sobre el color de su
  * tipo (styles.css). Cuando lleguen, este es el único sitio que hay que cambiar.
  */
-export default function SpotImage({ spot }: { spot: Pick<Spot, 'id' | 'type' | 'obstacles'> }) {
+export default function SpotImage({ spot, square = false }: {
+  spot: Pick<Spot, 'id' | 'type' | 'obstacles'>
+  /** Encuadre cuadrado y con aire alrededor, para recortarlo con una forma sin cortar los obstáculos. */
+  square?: boolean
+}) {
   const number = numberFrom(spot.id)
   const shown = spot.obstacles.slice(0, MAX_DRAWINGS)
   const slot = WIDTH / (shown.length + 0.4)
@@ -73,16 +77,16 @@ export default function SpotImage({ spot }: { spot: Pick<Spot, 'id' | 'type' | '
   return (
     <svg
       className={`spot-image spot-image-${spot.type}`}
-      viewBox={`0 0 ${WIDTH} 120`}
+      viewBox={square ? '-14 -46 188 188' : `0 0 ${WIDTH} 120`}
       preserveAspectRatio="xMidYMax meet"
       aria-hidden="true"
     >
       {/* El fondo sobra por todos lados: así llena cualquier proporción sin recortar los obstáculos. */}
-      <rect className="backdrop" x="-400" y="-400" width="960" height="520" />
+      <rect className="backdrop" x="-400" y="-400" width="960" height="900" />
       {/* Del derecho o del revés, para que dos spots parecidos no sean iguales. */}
       <g transform={number % 2 ? `translate(${WIDTH} 0) scale(-1 1)` : undefined}>
-        <path className="ground" d={`M-400 ${GROUND}h960v28h-960z`} />
-        <path className="joint" d={`M-60 ${GROUND}l-30 28M-14 ${GROUND}l-22 28M34 ${GROUND}l-14 28M88 ${GROUND}l-4 28M140 ${GROUND}l8 28M190 ${GROUND}l20 28`} />
+        <path className="ground" d={`M-400 ${GROUND}h960v80h-960z`} />
+        <path className="joint" d={`M-60 ${GROUND}l-60 56M-14 ${GROUND}l-44 56M34 ${GROUND}l-28 56M88 ${GROUND}l-8 56M140 ${GROUND}l16 56M190 ${GROUND}l40 56`} />
         {shown.map((obstacle, index) => {
           const x = slot * (index + 0.7) - 24 * scale
           return (

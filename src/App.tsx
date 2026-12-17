@@ -6,6 +6,7 @@ import { createAccountService } from './account/service'
 import type { AccountService } from './account/service'
 import { useAccount } from './account/useAccount'
 import AccountPanel from './components/AccountPanel'
+import Icon from './components/Icon'
 import ImportSpots from './components/ImportSpots'
 import SpotCard from './components/SpotCard'
 import SpotForm from './components/SpotForm'
@@ -13,6 +14,7 @@ import SpotList from './components/SpotList'
 import SpotMap from './components/SpotMap'
 import ThemeToggle from './components/ThemeToggle'
 import { useLeaving } from './motion'
+import { shapeStyle } from './shapes'
 import { createCatalogue } from './spots/catalogue'
 import { START_CENTER } from './spots/curated'
 import { filterSpots, sortByDistance } from './spots/logic'
@@ -204,7 +206,7 @@ export default function App({ repository = localRepository, accounts = accountSe
               aria-label="Dismiss notice"
               onClick={dismiss}
             >
-              <span aria-hidden="true">×</span>
+              <Icon name="close" />
             </button>
           </div>
         )}
@@ -250,6 +252,7 @@ export default function App({ repository = localRepository, accounts = accountSe
               aria-expanded={listOpen}
               onClick={() => setListOpen(!listOpen)}
             >
+              <Icon name={listOpen ? 'map' : 'list'} />
               {listOpen ? 'View map' : 'View list'}
             </button>
           )}
@@ -281,7 +284,10 @@ export default function App({ repository = localRepository, accounts = accountSe
               />
             )}
             {loading ? (
-              <p className="empty">Loading spots…</p>
+              <p className="empty loading" style={shapeStyle('skatepark')}>
+                <span className="loader" aria-hidden="true" />
+                Loading spots…
+              </p>
             ) : (
               <SpotList
                 spots={sortByDistance(visible, center)}
@@ -303,6 +309,7 @@ export default function App({ repository = localRepository, accounts = accountSe
                   setMode({ kind: 'picking' })
                 }}
               >
+                <Icon name="add" />
                 Add spot
               </button>
             )}

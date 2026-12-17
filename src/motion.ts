@@ -33,8 +33,8 @@ export function useSlidingRows(list: RefObject<HTMLElement | null>, order: strin
       const before = previous.get(row.dataset.id ?? '')
       if (before === undefined || before === row.offsetTop) continue
       row.animate([{ transform: `translateY(${before - row.offsetTop}px)` }, { transform: 'none' }], {
-        duration: 320,
-        easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+        duration: 400,
+        easing: 'cubic-bezier(0.05, 0.7, 0.1, 1)',
       })
     }
   }, [list, order])

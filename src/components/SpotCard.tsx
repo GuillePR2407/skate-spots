@@ -3,6 +3,7 @@ import type { Ref } from 'react'
 import { storageLabel } from '../spots/logic'
 import { OBSTACLE_LABELS, STATUS_LABELS, TYPE_LABELS } from '../spots/types'
 import type { Spot } from '../spots/types'
+import Icon from './Icon'
 import SpotImage from './SpotImage'
 
 interface Props {
@@ -28,7 +29,7 @@ export default function SpotCard({ ref, spot, signedIn = false, leaving = false,
   return (
     <article ref={ref} className={leaving ? 'card leaving' : 'card'} inert={leaving} aria-hidden={leaving || undefined}>
       <button type="button" className="close" aria-label="Close details" onClick={onClose}>
-        <span aria-hidden="true">×</span>
+        <Icon name="close" />
       </button>
       <div className="card-image">
         <SpotImage spot={spot} />
@@ -57,6 +58,7 @@ export default function SpotCard({ ref, spot, signedIn = false, leaving = false,
             target="_blank"
             rel="noreferrer"
           >
+            <Icon name="directions" />
             Get directions
           </a>
           {/* Los propios son privados: su enlace no le serviría a nadie más. */}
