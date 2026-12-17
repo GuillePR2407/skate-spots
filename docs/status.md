@@ -4,11 +4,11 @@
 
 **En una frase:** el mapa está publicado y lee los 25 spots de una base de datos propia. Las cuentas
 guardan spots privados, que se pueden proponer para el mapa público, pero están ocultas al público.
-El administrador ya puede añadir fotos desde el teléfono. **Siguiente: probar en la calle la
-ubicación y las rutas, y elegir entre los clips y la app móvil.**
+El administrador ya puede añadir fotos desde el teléfono. El mapa enseña dónde estás
+y abre rutas por varios spots. **Siguiente: probarlo en la calle y, después, diseñar los clips.**
 
 - Web: https://skate-spots.guillempr2003.workers.dev
-- Todo lo hecho está fusionado en `main` y publicado (PR #3 a #18).
+- Todo lo hecho está fusionado en `main` y publicado (PR #3 a #22).
 
 ## Fases
 
@@ -20,8 +20,8 @@ ubicación y las rutas, y elegir entre los clips y la app móvil.**
 | 2b. Parte 2: proponer y aprobar spots | Hecha y publicada (PR #17). Falta probar el recorrido completo con una cuenta real |
 | Rediseño: imagen del spot más cercano, Material 3 Expressive y versión móvil | Hecho (PR #15). Falta probarlo en un teléfono real y en Safari |
 | 3. Fotos y clips | Fotos del administrador: hechas y publicadas (PR #18). Clips y fotos de otras personas: sin empezar |
-| Ubicación en el mapa | Hecha. Falta probarla en la calle |
-| Rutas en Google Maps | Hechas. Falta probarlas en un teléfono |
+| Ubicación en el mapa | Hecha y publicada (PR #21). Falta probarla en la calle |
+| Rutas en Google Maps | Hechas y publicadas (PR #22). Falta probarlas en un teléfono |
 | Después: app móvil, abrir las cuentas, perfiles, comentarios, eventos, feed | Sin empezar |
 
 ## Qué hace hoy
@@ -36,7 +36,7 @@ ubicación y las rutas, y elegir entre los clips y la app móvil.**
 - En móvil, la lista es un panel que se abre desde abajo y se cierra tocando el mapa. El tema y la cuenta están
   en el menú que se abre desde el nombre de la aplicación.
 - "Locate me" enseña dónde estás con un punto azul, que se mueve contigo. La posición no se guarda ni se envía.
-- "Plan route" abre en Google Maps una ruta por los spots elegidos, en el orden más corto en línea recta.
+- "Plan route" abre en Google Maps una ruta por los spots elegidos, en el orden más corto en línea recta. Se abre andando.
 - Ficha de cada spot, con "Get directions" y un enlace para compartirlo.
 - Sin cuenta, los spots que añade cada persona se guardan solo en su navegador.
 - Si la API falla, tarda más de 4 segundos o devuelve datos no válidos, la web usa el catálogo que lleva incluido.
@@ -86,15 +86,20 @@ su clave `sb_publishable_` y los identificadores de Hyperdrive sí, porque no so
 - [ ] Probar con una cuenta real el recorrido de un spot nuevo: añadir, proponer, aprobar y ponerle fotos.
 - [ ] Anotar lo que moleste al usarla en la calle.
 
-### 2. Próximas entregas
-- [x] Ubicación: un punto azul que se mueve contigo al pulsar "Locate me" (`UserLocation.tsx`). Falta probarla en la calle.
-- [x] Rutas: "Plan route" activa un modo para tocar hasta 10 spots en el mapa o en la lista (`src/spots/route.ts`).
-- [ ] Comprobar en un teléfono cuántas paradas muestra Google, en su app y en el navegador.
+- [ ] Ubicación: ver si el punto azul sigue a la persona al caminar.
+- [ ] Rutas: contar cuántas paradas muestra Google en el teléfono con más de 4 spots, en su app y en el navegador. En el
+      ordenador salen las 10. Si el teléfono también las enseña, quitar el aviso (`routeHint`, en `src/App.tsx`).
 
-Más adelante, sin orden decidido:
+### 2. Próximas entregas, en orden
+1. Clips enlazados de YouTube o Instagram. Se propuso empezar por los que añade el administrador, sin abrir las cuentas.
+   Sin diseñar.
+2. App móvil.
+3. Decidir si se abren las cuentas. Después, perfiles, comentarios, eventos y feed ([plan.md](plan.md)).
 
+Ideas sin orden decidido:
 - Elegir la portada o cambiar el orden de las fotos. Hoy la portada es la más antigua.
-- Clips, enlazados de YouTube o Instagram.
+- Que "Get directions" también se abra andando. Hoy el transporte lo elige Google.
+- Que el administrador edite un spot público desde su ficha. Está previsto con los comentarios y se puede adelantar.
 - Fotos de otras personas. Necesita reglas de moderación y abrir antes las cuentas.
 
 ### Sin prisa
