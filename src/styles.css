@@ -177,7 +177,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
 
 /* Lista */
 /* El buscador y los filtros se desplazan con la lista, para que quepan más spots. */
-.spot-list { flex: 1 1 0px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; transition: opacity var(--effects), visibility var(--effects); }
+.spot-list { flex: 1 1 0px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; transition: opacity var(--effects), visibility var(--effects); }
 .search { position: relative; flex: none; margin: 0.25rem 1rem 0; }
 .search .icon { position: absolute; top: 1rem; left: 1rem; color: var(--muted); pointer-events: none; }
 .search input {
