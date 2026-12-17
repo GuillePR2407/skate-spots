@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import type { ReactNode } from 'react'
+import { photoUrl } from '../spots/photos'
 import type { Obstacle, Spot } from '../spots/types'
 
 /** Cada obstáculo se dibuja de perfil en 48 × 48, apoyado en la línea de abajo. */
@@ -61,15 +63,22 @@ function Skateboard({ x, scale }: { x: number; scale: number }) {
   )
 }
 
-/**
- * Imagen de un spot. Mientras no haya fotos, es un dibujo con sus propios obstáculos sobre el color de su
- * tipo (styles.css). Cuando lleguen, este es el único sitio que hay que cambiar.
- */
-export default function SpotImage({ spot, square = false }: {
-  spot: Pick<Spot, 'id' | 'type' | 'obstacles'>
+interface Props {
+  spot: Pick<Spot, 'id' | 'type' | 'obstacles' | 'photos'>
   /** Encuadre cuadrado y con aire alrededor, para recortarlo con una forma sin cortar los obstáculos. */
   square?: boolean
-}) {
+}
+
+/** Imagen de un spot: su primera foto en pequeño o, si no tiene o no se puede cargar, un dibujo. */
+export default function SpotImage({ spot, square }: Props) {
+  const [failed, setFailed] = useState<string | null>(null)
+  const cover = spot.photos?.[0]
+  if (cover === undefined || cover === failed) return <SpotDrawing spot={spot} square={square} />
+  return <img className="spot-image" src={photoUrl(cover, 'small')} alt="" loading="lazy" onError={() => setFailed(cover)} />
+}
+
+/** Los obstáculos del spot sobre el color de su tipo (styles.css). */
+function SpotDrawing({ spot, square = false }: Props) {
   const number = numberFrom(spot.id)
   const shown = spot.obstacles.slice(0, MAX_DRAWINGS)
   const slot = WIDTH / (shown.length + 0.4)

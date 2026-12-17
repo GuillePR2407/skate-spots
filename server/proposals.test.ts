@@ -4,6 +4,7 @@ import { REJECTION_REASONS } from '../src/spots/types'
 import type { Spot, SpotDraft } from '../src/spots/types'
 import { createAccountStore } from './accountStore'
 import { MAX_PENDING, createProposalStore } from './proposalStore'
+import { createPhotoStore } from './photoStore'
 import { createApp } from './app'
 import { createSpotStore } from './spotStore'
 import { openTestDb } from './testDb'
@@ -40,7 +41,9 @@ const app = createApp(
     readSession: async (token) => ([ANA, BEA, ADMIN].includes(token) ? token : null),
     store: createAccountStore(fixture.query),
     proposals: createProposalStore(fixture.query),
+    photos: createPhotoStore(fixture.query),
   }),
+  () => { throw new Error('las propuestas no usan fotos') },
 )
 const call = (method: string, path: string, user?: string, body?: unknown) =>
   app.request(path, {

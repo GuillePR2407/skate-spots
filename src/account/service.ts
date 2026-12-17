@@ -1,5 +1,7 @@
 import type { AuthClient } from '@supabase/auth-js'
 import { isSpot } from '../spots/logic'
+import { isUuid } from '../uuid'
+import type { Photo } from '../spots/photos'
 import type { PendingProposal, Spot } from '../spots/types'
 import { UserError } from '../userError'
 import type { AccountSpots } from './accountRepository'
@@ -21,8 +23,13 @@ export interface AccountService {
   /** La sesión puede acabar sola o desde otra pestaña. */
   onSignedOut(listener: () => void): () => void
   spots: AccountSpots
-  /** Solo responde a los administradores. */
+  /** Estas dos solo responden a los administradores. */
   review: Review
+  photos: {
+    /** Devuelve el identificador de la foto. */
+    add(spot: string, photo: Photo): Promise<string>
+    remove(id: string): Promise<void>
+  }
 }
 
 export type Auth = Pick<
@@ -33,6 +40,8 @@ export type Auth = Pick<
 export const SESSION_KEY = 'skate-spots:session'
 const SIGNED_OUT: Account = { kind: 'signed-out' }
 const TIMEOUT = 15_000
+/** Una foto con poca cobertura. */
+const UPLOAD_TIMEOUT = 60_000
 const RESOLVED = { already_resolved: 'This suggestion was withdrawn or already reviewed.' }
 const CALLBACK_PARAMS = ['code', 'error', 'error_code', 'error_description']
 
@@ -103,11 +112,13 @@ export function createAccountService(
 
   /** Devuelve null si el servidor ya no acepta la sesión. */
   async function callApi(token: string, method: string, path: string, body?: unknown) {
+    const form = body instanceof FormData
     const response = await request(`/api${path}`, {
       method,
-      signal: AbortSignal.timeout(TIMEOUT),
-      headers: { Authorization: `Bearer ${token}`, ...(body !== undefined && { 'Content-Type': 'application/json' }) },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(form ? UPLOAD_TIMEOUT : TIMEOUT),
+      // El navegador pone el tipo de los formularios.
+      headers: { Authorization: `Bearer ${token}`, ...(body !== undefined && !form && { 'Content-Type': 'application/json' }) },
+      body: body === undefined || form ? body : JSON.stringify(body),
     })
     if (response.status === 401) return null
     return response
@@ -244,6 +255,25 @@ export function createAccountService(
         await explain(await call('POST', `/admin/spots/${publicId}/retire`, rejection), {
           not_found: 'This spot is no longer on the map.',
         })
+      },
+    },
+    photos: {
+      async add(spot, { large, small }) {
+        const form = new FormData()
+        form.set('large', large)
+        form.set('small', small)
+        const response = await explain(await call('POST', `/admin/spots/${encodeURIComponent(spot)}/photos`, form), {
+          limit_reached: 'This spot already has the maximum number of photos.',
+          not_found: 'This spot is no longer on the map.',
+        })
+        const { id } = (await response.json()) as { id: unknown }
+        if (!isUuid(id)) throw new Error('La API ha devuelto una foto no válida')
+        return id
+      },
+      async remove(id) {
+        const response = await call('DELETE', `/admin/photos/${id}`)
+        // Ya se quitó desde otro dispositivo.
+        if (response.status !== 404) check(response)
       },
     },
   }

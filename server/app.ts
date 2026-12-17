@@ -1,9 +1,12 @@
 import { Hono } from 'hono'
+import { PHOTO_SIZES } from '../src/spots/photos'
 import type { Coordinates } from '../src/spots/types'
+import { isUuid } from '../src/uuid'
 import { createAccountRoutes } from './accountRoutes'
 import { createAdminRoutes } from './adminRoutes'
 import type { Accounts } from './auth'
 import { failure } from './failure'
+import type { PhotoFiles } from './photoStore'
 import type { SpotStore } from './spotStore'
 
 const DEFAULT_RADIUS = 2_000
@@ -18,18 +21,21 @@ function parsePoint(text: string): Coordinates | null {
   return parts.length === 2 && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null
 }
 
-/** Las dos funciones se llaman en cada petición: un Worker no puede compartir conexiones entre peticiones. */
+/** Las tres funciones se llaman en cada petición: un Worker no puede compartir conexiones entre peticiones. */
 export function createApp<Bindings extends object>(
   getStore: (env: Bindings) => SpotStore,
   getAccounts: (env: Bindings) => Accounts,
+  getFiles: (env: Bindings) => PhotoFiles,
 ) {
   const app = new Hono<{ Bindings: Bindings }>()
 
   app.use(async (c, next) => {
     await next()
-    // Solo el catálogo es público: cualquier otra ruta puede llevar datos personales.
-    const isPublic = c.res.ok && c.req.path.startsWith('/api/spots')
-    c.res.headers.set('Cache-Control', isPublic ? 'public, max-age=300' : 'no-store')
+    // Solo el catálogo y las fotos son públicos: cualquier otra ruta puede llevar datos personales.
+    const isPublic = (path: string) => c.res.ok && c.req.path.startsWith(path)
+    // Una foto no cambia nunca: otra foto tiene otro identificador.
+    const cache = isPublic('/api/photos/') ? 'public, max-age=31536000, immutable' : isPublic('/api/spots') ? 'public, max-age=300' : 'no-store'
+    c.res.headers.set('Cache-Control', cache)
   })
 
   app.get('/api/spots', async (c) => {
@@ -52,8 +58,16 @@ export function createApp<Bindings extends object>(
     return spot ? c.json({ spot }) : c.json(failure('not_found', 'Spot not found'), 404)
   })
 
+  app.get('/api/photos/:id/:file', async (c) => {
+    const { id, file } = c.req.param()
+    const size = PHOTO_SIZES.find((name) => file === `${name}.jpg`)
+    const image = isUuid(id) && size ? await getFiles(c.env).read(id, size) : null
+    if (!image) return c.json(failure('not_found', 'Photo not found'), 404)
+    return c.body(image, 200, { 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff' })
+  })
+
   app.route('/api/me', createAccountRoutes(getAccounts))
-  app.route('/api/admin', createAdminRoutes(getAccounts))
+  app.route('/api/admin', createAdminRoutes(getAccounts, getFiles))
 
   app.notFound((c) => c.json(failure('not_found', 'Not found'), 404))
 

@@ -106,7 +106,8 @@ export function isSpot(value: unknown): value is Spot {
     spot.obstacles.every((obstacle) => isKeyOf(OBSTACLE_LABELS, obstacle)) &&
     isKeyOf(TYPE_LABELS, spot.type) &&
     isKeyOf(STATUS_LABELS, spot.status) &&
-    (spot.source === 'curated' || spot.source === 'user')
+    (spot.source === 'curated' || spot.source === 'user') &&
+    (spot.photos === undefined || (Array.isArray(spot.photos) && spot.photos.every(isUuid)))
   )
 }
 

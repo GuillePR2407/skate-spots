@@ -12,12 +12,14 @@ export interface SpotStore {
 
 // Los obstáculos van como JSON para que no dependa de cómo lea las listas cada conexión.
 const SELECT = `select id, name, city, country, lat, lng, type, status, description,
-  to_json(obstacles) as obstacles, 'curated' as source from public.spots`
+  to_json(obstacles) as obstacles, 'curated' as source,
+  (select json_agg(p.id order by p.created_at, p.id) from public.spot_photos p where p.spot_id = spots.id) as photos
+  from public.spots`
 
 export function createSpotStore(query: Query): SpotStore {
   // La base de datos ya garantiza tipos, estados y obstáculos válidos.
   const select = async (rest: string, params: (string | number)[]) =>
-    (await query(`${SELECT} ${rest}`, params)) as unknown as Spot[]
+    (await query(`${SELECT} ${rest}`, params)).map(({ photos, ...spot }) => (photos ? { ...spot, photos } : spot)) as unknown as Spot[]
 
   return {
     list: () => select('order by id', []),

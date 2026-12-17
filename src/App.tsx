@@ -26,6 +26,7 @@ import { filterSpots, findNearby, isSuggested, sortByDistance, toDraft } from '.
 import { browserStorage, createLocalRepository } from './spots/repository'
 import type { SpotRepository } from './spots/repository'
 import { readLinkedSpot, shareSpot, showInAddressBar } from './spotLink'
+import type { Photo } from './spots/photos'
 import { NO_FILTERS } from './spots/types'
 import type { Coordinates, PendingProposal, Rejection, Spot, SpotDraft, SpotFilters } from './spots/types'
 import { useSpots } from './spots/useSpots'
@@ -66,7 +67,14 @@ export default function App({ repository = localRepository, accounts = accountSe
   const { loading, reload, create, update, remove } = loaded
   // Al salir, los spots de la cuenta desaparecen sin esperar a la siguiente carga.
   const [retired, setRetired] = useState<string[]>([])
-  const spots = loaded.spots.filter((spot) => (signedIn || !spot.inAccount) && !retired.includes(spot.id))
+  // Las fotos que acaba de cambiar el administrador, por spot: el catálogo tarda unos minutos en enterarse.
+  const [photos, setPhotos] = useState<Record<string, string[]>>({})
+  // Se memoriza porque useLeaving compara los spots por identidad.
+  const withPhotos = useMemo(
+    () => loaded.spots.map((spot) => (photos[spot.id] ? { ...spot, photos: photos[spot.id] } : spot)),
+    [loaded.spots, photos],
+  )
+  const spots = withPhotos.filter((spot) => (signedIn || !spot.inAccount) && !retired.includes(spot.id))
   const publicSpots = spots.filter((spot) => spot.source === 'curated')
   const isAdmin = accountState.account.kind === 'ready' && accountState.account.admin === true
   const review = useReview(accounts && isAdmin ? accounts.review : null)
@@ -202,6 +210,19 @@ export default function App({ repository = localRepository, accounts = accountSe
     await reload()
   }
 
+  async function addPhoto(service: AccountService, spot: Spot, photo: Photo) {
+    setNotice(null)
+    const id = await service.photos.add(spot.id, photo)
+    setPhotos((all) => ({ ...all, [spot.id]: [...(all[spot.id] ?? spot.photos ?? []), id] }))
+    setNotice('Photo added. It can take a few minutes to appear for everyone.')
+  }
+
+  async function removePhoto(service: AccountService, spot: Spot, id: string) {
+    await service.photos.remove(id)
+    setPhotos((all) => ({ ...all, [spot.id]: (all[spot.id] ?? spot.photos ?? []).filter((other) => other !== id) }))
+    setNotice('Photo removed. It can take a few minutes to disappear for everyone.')
+  }
+
   async function share(spot: Spot) {
     try {
       return await shareSpot(spot)
@@ -305,6 +326,14 @@ export default function App({ repository = localRepository, accounts = accountSe
                     nearby: findNearby(shown, publicSpots),
                     onSend: () => changeProposal(() => accounts.spots.propose(shown.id)),
                     onWithdraw: () => changeProposal(() => accounts.spots.withdraw(shown.id)),
+                  }
+                : undefined
+            }
+            photoTools={
+              accounts && isAdmin && shown.source === 'curated'
+                ? {
+                    onAdd: (photo) => addPhoto(accounts, shown, photo),
+                    onRemove: (id) => removePhoto(accounts, shown, id),
                   }
                 : undefined
             }

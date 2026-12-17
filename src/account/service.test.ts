@@ -200,3 +200,23 @@ test('avisa cuando la sesión acaba en otra pestaña', async () => {
   notify('SIGNED_OUT')
   expect(listener).toHaveBeenCalledOnce()
 })
+
+test('envía las dos versiones de la foto y devuelve su identificador', async () => {
+  const id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+  const { request, service } = setup()
+  request.mockResolvedValueOnce(Response.json({ id }, { status: 201 }))
+  expect(await service.photos.add('macba', { large: new Blob(['grande']), small: new Blob(['x']) })).toBe(id)
+  const [url, { method, headers, body }] = request.mock.calls[0]
+  expect([method, url]).toEqual(['POST', '/api/admin/spots/macba/photos'])
+  expect(headers).toEqual({ Authorization: 'Bearer ficha' })
+  expect([...(body as FormData).keys()]).toEqual(['large', 'small'])
+  request.mockResolvedValueOnce(Response.json({ error: { code: 'limit_reached' } }, { status: 409 }))
+  await expect(service.photos.add('macba', { large: new Blob(), small: new Blob() })).rejects.toThrow('maximum number of photos')
+})
+
+test('quitar una foto que ya no está no es un error', async () => {
+  const { request, service } = setup()
+  request.mockResolvedValueOnce(new Response(null, { status: 404 }))
+  await service.photos.remove('x')
+  expect(request).toHaveBeenCalledWith('/api/admin/photos/x', expect.objectContaining({ method: 'DELETE' }))
+})
