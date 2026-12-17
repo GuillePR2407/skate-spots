@@ -4,10 +4,11 @@
 
 **En una frase:** el mapa está publicado y lee los 25 spots de una base de datos propia. Las cuentas
 guardan spots privados, que se pueden proponer para el mapa público, pero están ocultas al público.
-**Siguiente: ejecutar la migración 0004 y empezar a hacer fotos de los spots.**
+El administrador ya puede añadir fotos desde el teléfono. **Siguiente: hacer las fotos de los spots y
+elegir la próxima entrega.**
 
 - Web: https://skate-spots.guillempr2003.workers.dev
-- Todo lo hecho está fusionado en `main` y publicado (PR #3 a #15).
+- Todo lo hecho está fusionado en `main` y publicado (PR #3 a #18).
 
 ## Fases
 
@@ -16,10 +17,10 @@ guardan spots privados, que se pueden proponer para el mapa público, pero está
 | 1. Publicar el mapa | Hecha |
 | 2a. Catálogo desde una API | Hecha |
 | 2b. Cuentas, parte 1: cuentas y spots privados | Hecha y probada con una cuenta real |
-| 2b. Parte 2: proponer y aprobar spots | Hecha. Falta probar las pantallas con una cuenta real |
+| 2b. Parte 2: proponer y aprobar spots | Hecha y publicada (PR #17). Falta probar el recorrido completo con una cuenta real |
 | Rediseño: imagen del spot más cercano, Material 3 Expressive y versión móvil | Hecho (PR #15). Falta probarlo en un teléfono real y en Safari |
 | 2b. Parte 3: "confirmado por X personas" | Sin diseñar |
-| 3. Fotos y clips | Fotos del administrador: hechas, falta activarlas. Clips y fotos de otras personas: sin empezar |
+| 3. Fotos y clips | Fotos del administrador: hechas y publicadas (PR #18). Clips y fotos de otras personas: sin empezar |
 | 4 en adelante: app móvil, perfiles, eventos, feed | Sin empezar |
 
 ## Qué hace hoy
@@ -36,7 +37,7 @@ guardan spots privados, que se pueden proponer para el mapa público, pero está
 - Ficha de cada spot, con "Get directions" y un enlace para compartirlo.
 - Sin cuenta, los spots que añade cada persona se guardan solo en su navegador.
 - Si la API falla, tarda más de 4 segundos o devuelve datos no válidos, la web usa el catálogo que lleva incluido.
-- En las versiones de prueba, además: entrar con Google, declarar 16 años o más, salir y borrar la
+- En las versiones de prueba, y en la web publicada tras abrir `/?sign-in`: entrar con Google, declarar 16 años o más, salir y borrar la
   cuenta. Probado con una cuenta real, también el borrado en Supabase.
 - Con cuenta, los spots nuevos se guardan en ella como privados y se pueden importar los del navegador.
 - Desde la ficha de un spot privado se propone para el mapa público. La ficha avisa si hay otro spot a menos de
@@ -48,7 +49,8 @@ guardan spots privados, que se pueden proponer para el mapa público, pero está
 
     navegador -> Worker de Cloudflare -> archivos de la web (dist/)
                                       -> /api/spots -> Hyperdrive con caché -> catálogo
-                                      -> /api/me    -> Hyperdrive sin caché -> cuentas
+                                      -> /api/me, /api/admin -> Hyperdrive sin caché -> cuentas y propuestas
+                                      -> /api/photos -> Supabase Storage
     navegador -> Supabase -> Google   (solo para iniciar sesión)
 
 | Dónde | Qué hay |
@@ -65,7 +67,7 @@ Guías: [api.md](api.md) (catálogo y cómo editar spots) y [accounts.md](accoun
 ## Servicios configurados
 
 - **Cloudflare:** al fusionar en `main` se publica la web. Cada PR tiene su versión de prueba.
-- **Supabase:** migraciones 0001 a 0003 ejecutadas; usuarios `api_reader` y `api_accounts` creados.
+- **Supabase:** migraciones 0001 a 0004 ejecutadas; fotos en la carpeta `spot-photos` de "Storage"; usuarios `api_reader` y `api_accounts` creados.
 - **Google Cloud:** la app debe seguir en modo "Testing", para que solo entren las cuentas de "Test users".
 - **Stadia Maps:** autorizada solo la dirección de la web publicada.
 
@@ -74,18 +76,18 @@ su clave `sb_publishable_` y los identificadores de Hyperdrive sí, porque no so
 
 ## Por hacer
 
-### 1. Fase 2b, parte 2: proponer y aprobar spots
-Diseño: [2026-12-17-proposals-design.md](superpowers/specs/2026-12-17-proposals-design.md).
+### 1. Con la web publicada
+- [x] Entrar como administrador en la web publicada con `/?sign-in`.
+- [x] Subir una primera foto real (Mar Bella).
+- [ ] Hacer las fotos de los demás spots.
+- [ ] Probar con una cuenta real el recorrido de un spot nuevo: añadir, proponer, aprobar y ponerle fotos.
+- [ ] Anotar lo que moleste al usarla en la calle.
 
-- [x] Entrega 1: migración, `seed.sql` y API.
-- [x] En Supabase: ejecutar la migración 0003 y nombrar administrador ([accounts.md](accounts.md)).
-- [x] Entregas 2 y 3: proponer desde la ficha, ver el estado y pantalla de revisión.
-- [ ] Probarlas con una cuenta real en una versión de prueba.
-
-### 2. Después
-- [ ] Diseñar la parte 3 (confirmar). Las reglas están en `plan.md`.
-- [ ] Fotos: ejecutar la migración 0004 ([accounts.md](accounts.md)) y probar con una foto real.
-- [ ] Probar la web en un teléfono real y en Safari.
+### 2. Próxima entrega, por elegir
+- Diseñar la parte 3 de las cuentas ("confirmado por X personas"). Las reglas están en `plan.md`.
+- Elegir la portada o cambiar el orden de las fotos. Hoy la portada es la más antigua.
+- Clips, enlazados de YouTube o Instagram.
+- Fotos de otras personas. Necesita reglas de moderación y abrir antes las cuentas.
 
 ### Sin prisa
 - [ ] PR #1 y #2, de Dependabot: actualizan dos acciones de GitHub. Sin revisar.
@@ -111,6 +113,8 @@ Diseño: [2026-12-17-proposals-design.md](superpowers/specs/2026-12-17-proposals
   `npm run dev:api` no hay base de datos. Las cuentas se prueban en la versión de prueba de un PR.
 - **`npm run dev:api` puede cerrarse solo** en Windows. Pasó varias veces y no se averiguó la causa; en
   Cloudflare no ocurre.
+- **Fotos y spots aprobados:** pueden tardar unos minutos en verse, porque el catálogo se guarda en caché.
+- **Migraciones nuevas:** hay que ejecutarlas en Supabase antes de fusionar el código que las usa.
 - **Publicación:** Cloudflare puede tardar unos minutos en empezar después de fusionar.
 
 ## Cómo comprobar que todo está bien
