@@ -11,6 +11,7 @@ npm run dev
 
 Otros comandos: `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`.
 
+El estado del proyecto y lo que queda por hacer están en `docs/status.md`.
 La API está explicada en `docs/api.md`, y las cuentas, en `docs/accounts.md`.
 
 ## Datos
