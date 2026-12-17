@@ -17,7 +17,7 @@ export default function AccountPanel({ state, onClose, children }: Props) {
   const [over16, setOver16] = useState(false)
   const [confirming, setConfirming] = useState(false)
 
-  useEffect(() => heading.current?.focus(), [account.kind])
+  useEffect(() => heading.current?.focus({ preventScroll: true }), [account.kind])
 
   async function run(action: () => Promise<void>, failure: string, close = false) {
     setBusy(true)

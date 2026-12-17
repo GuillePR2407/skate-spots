@@ -9,13 +9,14 @@ import { macba, mine } from './test-spots'
 
 // Leaflet necesita un navegador real; aquí solo importa qué recibe y qué comunica el mapa.
 vi.mock('./components/SpotMap', () => ({
-  default: ({ spots, picking, draft, onPick, onCenterChange, onLocateError }: SpotMapProps) => (
+  default: ({ spots, picking, draft, onPick, onTap, onCenterChange, onLocateError }: SpotMapProps) => (
     <div data-testid="map">
       <ul>{spots.map((s) => <li key={s.id}>{s.name}</li>)}</ul>
       {draft && <p>punto provisional {draft.lat},{draft.lng}</p>}
       {picking && <button onClick={() => onPick(41.38, 2.16)}>punto</button>}
       {picking && <button onClick={() => onPick(40.4, -3.7)}>otro punto</button>}
       <button onClick={() => onCenterChange({ lat: 51.5, lng: -0.11 })}>mover a Londres</button>
+      <button onClick={onTap}>tocar el mapa</button>
       <button onClick={onLocateError}>fallo ubicación</button>
     </div>
   ),
@@ -68,6 +69,31 @@ test('la lista se ordena por cercanía al centro del mapa', async () => {
   expect(inList()).toEqual(['Southbank', 'MACBA'])
 })
 
+test('la lista se abre en móvil y se cierra tocando el mapa o con el tirador', async () => {
+  await start()
+  await click('View list')
+  await click('tocar el mapa')
+  expect(screen.getByRole('button', { name: 'Open list' })).toBeInTheDocument()
+  await click('Open list')
+  await click('Close list')
+  expect(screen.getByRole('button', { name: 'Open list' })).toBeInTheDocument()
+})
+
+test('los ajustes se cierran al elegir uno, al pulsar fuera y con Escape', async () => {
+  await start()
+  const settings = () => screen.getByRole('button', { name: 'Settings' })
+  for (const close of [
+    () => click('Switch to dark mode'),
+    () => click('tocar el mapa'),
+    () => userEvent.keyboard('{Escape}'),
+  ]) {
+    await userEvent.click(settings())
+    expect(settings()).toHaveAttribute('aria-expanded', 'true')
+    await close()
+    expect(settings()).toHaveAttribute('aria-expanded', 'false')
+  }
+})
+
 test('se puede cambiar entre modo claro y oscuro', async () => {
   await start()
   expect(document.documentElement.dataset.theme).toBe('light')
@@ -78,7 +104,7 @@ test('se puede cambiar entre modo claro y oscuro', async () => {
 
 test('filtrar por obstáculo afecta al mapa', async () => {
   await start(createLocalRepository(localStorage, async () => [macba, { ...southbank, obstacles: ['bank'] }]))
-  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Obstacle' }), 'Bank')
+  await click('Bank')
   expect(onMap()).toEqual(['Southbank'])
 })
 
@@ -111,7 +137,7 @@ test('la ficha se abre y se cierra si el filtro excluye el spot', async () => {
   expect(card('MACBA')).toBeInTheDocument()
   await click('Street')
   expect(card('MACBA')).not.toBeInTheDocument()
-  await click('All')
+  await click('Clear filters')
   expect(card('MACBA')).not.toBeInTheDocument()
 })
 

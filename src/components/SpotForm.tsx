@@ -25,6 +25,8 @@ function FieldError({ field, errors, label }: { field: keyof SpotDraft; errors: 
   )
 }
 
+const focusQuietly = (input: HTMLInputElement | null) => input?.focus({ preventScroll: true })
+
 export default function SpotForm({ initial, position, title, inAccount = false, onSubmit, onCancel }: Props) {
   const [draft, setDraft] = useState(initial)
   const [errors, setErrors] = useState<DraftErrors>({})
@@ -84,7 +86,8 @@ export default function SpotForm({ initial, position, title, inAccount = false, 
       <label>
         Name
         <input
-          autoFocus
+          // Sin desplazar: el panel aún se está abriendo y quedaría oculto lo de encima.
+          ref={focusQuietly}
           value={draft.name}
           {...invalid('name')}
           onChange={(event) => set({ name: event.target.value })}

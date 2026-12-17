@@ -6,12 +6,18 @@ import { createAccountService } from './account/service'
 import type { AccountService } from './account/service'
 import { useAccount } from './account/useAccount'
 import AccountPanel from './components/AccountPanel'
+import AppMenu from './components/AppMenu'
+import Icon from './components/Icon'
 import ImportSpots from './components/ImportSpots'
+import SheetHandle from './components/SheetHandle'
 import SpotCard from './components/SpotCard'
 import SpotForm from './components/SpotForm'
 import SpotList from './components/SpotList'
 import SpotMap from './components/SpotMap'
 import ThemeToggle from './components/ThemeToggle'
+import { useLeaving } from './motion'
+import { isNarrow } from './screen'
+import { shapeStyle } from './shapes'
 import { createCatalogue } from './spots/catalogue'
 import { START_CENTER } from './spots/curated'
 import { filterSpots, sortByDistance } from './spots/logic'
@@ -87,6 +93,10 @@ export default function App({ repository = localRepository, accounts = accountSe
   const accountOpen = mode.kind === 'account' || (!placing && accountState.account.kind === 'unfinished')
   const visible = filterSpots(spots, filters)
   const selected = visible.find((spot) => spot.id === selectedId)
+  const { shown, leaving } = useLeaving(
+    placing ? undefined : selected,
+    (last) => !placing && visible.some((spot) => spot.id === last.id),
+  )
   const onlyHere = signedIn && loaded.settled ? spots.filter((s) => s.source === 'user' && !s.inAccount) : []
   // Un enlace a un spot privado no se puede dar por roto hasta saber si hay cuenta y qué contiene.
   const ready = loaded.settled && accountState.account.kind !== 'loading'
@@ -186,6 +196,11 @@ export default function App({ repository = localRepository, accounts = accountSe
                 : { kind: 'form', initial: emptyDraft(lat, lng), position: { lat, lng } },
             )
           }
+          onTap={() => {
+            // En móvil, tocar el mapa que asoma por encima del panel es volver a él.
+            setListOpen(false)
+            if (mode.kind === 'account' && isNarrow()) setMode(BROWSE)
+          }}
           onCenterChange={setCenter}
           onLocateError={() =>
             setNotice("Couldn't get your location. Check your browser's location permission.")
@@ -199,54 +214,44 @@ export default function App({ repository = localRepository, accounts = accountSe
               aria-label="Dismiss notice"
               onClick={dismiss}
             >
-              <span aria-hidden="true">×</span>
+              <Icon name="close" />
             </button>
           </div>
         )}
         {mode.kind === 'picking' && (
           <div className="hint">
             <p role="status">Tap the map where the spot is</p>
-            <button type="button" onClick={() => setMode(BROWSE)}>
-              Cancel
-            </button>
           </div>
         )}
-        {!placing && selected && (
+        {shown && (
           <SpotCard
-            key={selected.id}
+            key={shown.id}
             ref={card}
-            spot={selected}
+            spot={shown}
+            leaving={leaving}
             signedIn={signedIn}
             onClose={() => select(null)}
-            onShare={() => share(selected)}
+            onShare={() => share(shown)}
             onEdit={() => {
-              const { id: _id, source: _source, createdAt: _createdAt, inAccount: _inAccount, ...initial } = selected
-              setMode({ kind: 'form', initial, position: { lat: initial.lat, lng: initial.lng }, editing: selected })
+              const { name, city, country, lat, lng, type, status, description, obstacles } = shown
+              const initial = { name, city, country, lat, lng, type, status, description, obstacles }
+              setMode({ kind: 'form', initial, position: { lat, lng }, editing: shown })
             }}
-            onDelete={() => void removeSelected(selected.id)}
+            onDelete={() => void removeSelected(shown.id)}
           />
         )}
       </main>
       <aside className={listOpen || accountOpen || mode.kind === 'form' ? 'panel open' : 'panel'}>
-        <header>
-          <h1>Skate Spots</h1>
+        <AppMenu>
           <ThemeToggle theme={theme} onToggle={toggleTheme} />
           {accounts && !placing && !accountOpen && (
             <button type="button" className="account-button" onClick={() => setMode({ kind: 'account' })}>
+              <Icon name="person" />
               {accountState.account.kind === 'ready' ? 'Account' : 'Sign in'}
             </button>
           )}
-          {mode.kind === 'browse' && !accountOpen && (
-            <button
-              type="button"
-              className="toggle"
-              aria-expanded={listOpen}
-              onClick={() => setListOpen(!listOpen)}
-            >
-              {listOpen ? 'View map' : 'View list'}
-            </button>
-          )}
-        </header>
+        </AppMenu>
+        {mode.kind === 'browse' && !accountOpen && <SheetHandle open={listOpen} onChange={setListOpen} />}
         {mode.kind === 'form' ? (
           <SpotForm
             key={mode.editing?.id ?? 'new'}
@@ -274,7 +279,10 @@ export default function App({ repository = localRepository, accounts = accountSe
               />
             )}
             {loading ? (
-              <p className="empty">Loading spots…</p>
+              <p className="empty loading" style={shapeStyle('skatepark')}>
+                <span className="loader" aria-hidden="true" />
+                Loading spots…
+              </p>
             ) : (
               <SpotList
                 spots={sortByDistance(visible, center)}
@@ -286,19 +294,32 @@ export default function App({ repository = localRepository, accounts = accountSe
                 onSelect={select}
               />
             )}
-            {mode.kind === 'browse' && (
-              <button
-                type="button"
-                className="primary add"
-                onClick={() => {
-                  setListOpen(false)
-                  select(null)
-                  setMode({ kind: 'picking' })
-                }}
-              >
-                Add spot
-              </button>
-            )}
+            <div className="dock">
+              {mode.kind === 'picking' ? (
+                <button type="button" onClick={() => setMode(BROWSE)}>
+                  Cancel
+                </button>
+              ) : (
+                <>
+                  <button type="button" className="toggle" onClick={() => setListOpen(true)}>
+                    <Icon name="list" />
+                    View list
+                  </button>
+                  <button
+                    type="button"
+                    className="primary add"
+                    onClick={() => {
+                      setListOpen(false)
+                      select(null)
+                      setMode({ kind: 'picking' })
+                    }}
+                  >
+                    <Icon name="add" />
+                    Add spot
+                  </button>
+                </>
+              )}
+            </div>
           </>
         )}
       </aside>

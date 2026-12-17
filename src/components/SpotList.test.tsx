@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import { macba, mine } from '../test-spots'
@@ -31,22 +31,36 @@ test('avisa del spot elegido', async () => {
   await userEvent.click(screen.getByRole('button', { name: /MACBA/ }))
   expect(props.onSelect).toHaveBeenCalledWith('macba')
 })
-test('marca el filtro activo y avisa al cambiarlo', async () => {
-  const props = setup({ filters: { ...NO_FILTERS, type: 'plaza' } })
-  expect(screen.getByRole('button', { name: 'Plaza' })).toHaveAttribute('aria-pressed', 'true')
-  expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false')
-  await userEvent.click(screen.getByRole('button', { name: 'DIY' }))
-  expect(props.onFiltersChange).toHaveBeenCalledWith({ ...NO_FILTERS, type: 'diy' })
+const filter = (group: string, name: string) =>
+  within(screen.getByRole('group', { name: group })).getByRole('button', { name })
+
+test('se pueden marcar varios tipos y quitarlos', async () => {
+  const props = setup({ filters: { ...NO_FILTERS, types: ['plaza'] } })
+  expect(filter('Type', 'Plaza')).toHaveAttribute('aria-pressed', 'true')
+  expect(filter('Type', 'DIY')).toHaveAttribute('aria-pressed', 'false')
+  await userEvent.click(filter('Type', 'DIY'))
+  expect(props.onFiltersChange).toHaveBeenLastCalledWith({ ...NO_FILTERS, types: ['plaza', 'diy'] })
+  await userEvent.click(filter('Type', 'Plaza'))
+  expect(props.onFiltersChange).toHaveBeenLastCalledWith(NO_FILTERS)
+})
+test('quitar los filtros conserva lo buscado', async () => {
+  const props = setup({ filters: { query: 'm', types: ['plaza'], obstacles: ['rail'] } })
+  await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+  expect(props.onFiltersChange).toHaveBeenCalledWith({ ...NO_FILTERS, query: 'm' })
+})
+test('sin filtros no hay nada que quitar', () => {
+  setup({ filters: { ...NO_FILTERS, query: 'm' } })
+  expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
 })
 test('avisa de lo que se escribe', async () => {
   const props = setup()
   await userEvent.type(screen.getByRole('searchbox', { name: 'Search spot or city' }), 'm')
   expect(props.onFiltersChange).toHaveBeenCalledWith({ ...NO_FILTERS, query: 'm' })
 })
-test('filtra por obstáculo', async () => {
-  const props = setup()
-  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Obstacle' }), 'Manual pad')
-  expect(props.onFiltersChange).toHaveBeenCalledWith({ ...NO_FILTERS, obstacle: 'manual-pad' })
+test('se pueden marcar varios obstáculos', async () => {
+  const props = setup({ filters: { ...NO_FILTERS, obstacles: ['rail'] } })
+  await userEvent.click(filter('Obstacles', 'Manual pad'))
+  expect(props.onFiltersChange).toHaveBeenCalledWith({ ...NO_FILTERS, obstacles: ['rail', 'manual-pad'] })
 })
 test('muestra la distancia al centro del mapa', () => {
   setup({ spots: [{ ...macba, lat: 41.39 }] })

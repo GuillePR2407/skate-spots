@@ -7,12 +7,12 @@ export type DraftResult = { ok: true; draft: SpotDraft } | { ok: false; errors: 
 const normalize = (text: string) =>
   text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
 
-export function filterSpots(spots: Spot[], { query, type, obstacle }: SpotFilters): Spot[] {
+export function filterSpots(spots: Spot[], { query, types, obstacles }: SpotFilters): Spot[] {
   const needle = normalize(query)
   return spots.filter(
     (spot) =>
-      (type === 'all' || spot.type === type) &&
-      (obstacle === 'all' || spot.obstacles.includes(obstacle)) &&
+      (types.length === 0 || types.includes(spot.type)) &&
+      obstacles.every((obstacle) => spot.obstacles.includes(obstacle)) &&
       (normalize(spot.name).includes(needle) || normalize(spot.city).includes(needle)),
   )
 }

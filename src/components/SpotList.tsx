@@ -1,6 +1,11 @@
+import { useId, useRef } from 'react'
+import { useSlidingRows } from '../motion'
+import { shapeStyle } from '../shapes'
 import { distanceBetween, formatDistance, storageLabel } from '../spots/logic'
-import { OBSTACLE_LABELS, TYPE_LABELS } from '../spots/types'
-import type { Coordinates, Spot, SpotFilters, SpotType } from '../spots/types'
+import { NO_FILTERS, OBSTACLE_LABELS, TYPE_LABELS } from '../spots/types'
+import type { Coordinates, Spot, SpotFilters } from '../spots/types'
+import Icon from './Icon'
+import SpotImage from './SpotImage'
 
 interface Props {
   spots: Spot[]
@@ -12,73 +17,103 @@ interface Props {
   onSelect(id: string): void
 }
 
-const TYPES: [SpotFilters['type'], string][] = [
-  ['all', 'All'],
-  ...(Object.entries(TYPE_LABELS) as [SpotType, string][]),
-]
-
-export default function SpotList(props: Props) {
-  const { spots, center, filters, selectedId, signedIn = false, onFiltersChange, onSelect } = props
+/** Opciones que se pueden marcar a la vez. */
+function FilterGroup<T extends string>({ label, options, chosen, onChange }: {
+  label: string
+  options: Record<T, string>
+  chosen: T[]
+  onChange(chosen: T[]): void
+}) {
+  const id = useId()
   return (
-    <div className="spot-list">
-      <input
-        className="search"
-        type="search"
-        aria-label="Search spot or city"
-        placeholder="Search spot or city"
-        value={filters.query}
-        onChange={(event) => onFiltersChange({ ...filters, query: event.target.value })}
-      />
-      <div className="filters" role="group" aria-label="Filter by type">
-        {TYPES.map(([value, label]) => (
+    <div className="filters" role="group" aria-labelledby={id}>
+      <span id={id}>{label}</span>
+      {(Object.entries(options) as [T, string][]).map(([value, name]) => {
+        const pressed = chosen.includes(value)
+        return (
           <button
             key={value}
             type="button"
             className="filter"
-            aria-pressed={filters.type === value}
-            onClick={() => onFiltersChange({ ...filters, type: value })}
+            aria-pressed={pressed}
+            onClick={() => onChange(pressed ? chosen.filter((item) => item !== value) : [...chosen, value])}
           >
-            {label}
+            {name}
           </button>
-        ))}
+        )
+      })}
+    </div>
+  )
+}
+
+export default function SpotList(props: Props) {
+  const { spots, center, filters, selectedId, signedIn = false, onFiltersChange, onSelect } = props
+  const rows = useRef<HTMLUListElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const filtered = filters.types.length + filters.obstacles.length > 0
+  useSlidingRows(rows, spots.map(({ id }) => id).join())
+  return (
+    <div className="spot-list" ref={list}>
+      <div className="search">
+        <Icon name="search" />
+        <input
+          type="search"
+          aria-label="Search spot or city"
+          placeholder="Search spot or city"
+          value={filters.query}
+          onChange={(event) => onFiltersChange({ ...filters, query: event.target.value })}
+        />
       </div>
-      <label className="obstacle-filter">
-        Obstacle
-        <select
-          value={filters.obstacle}
-          onChange={(event) =>
-            onFiltersChange({ ...filters, obstacle: event.target.value as SpotFilters['obstacle'] })
-          }
-        >
-          <option value="all">Any</option>
-          {Object.entries(OBSTACLE_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <p className="count" role="status">
-        {`${spots.length} ${spots.length === 1 ? 'spot' : 'spots'} · distance from map center`}
-      </p>
+      <FilterGroup
+        label="Type"
+        options={TYPE_LABELS}
+        chosen={filters.types}
+        onChange={(types) => onFiltersChange({ ...filters, types })}
+      />
+      <FilterGroup
+        label="Obstacles"
+        options={OBSTACLE_LABELS}
+        chosen={filters.obstacles}
+        onChange={(obstacles) => onFiltersChange({ ...filters, obstacles })}
+      />
+      <div className="summary">
+        <p role="status">
+          {`${spots.length} ${spots.length === 1 ? 'spot' : 'spots'} · distance from map center`}
+        </p>
+        {filtered && (
+          <button
+            type="button"
+            className="clear"
+            onClick={() => {
+              onFiltersChange({ ...NO_FILTERS, query: filters.query })
+              // Este botón desaparece: sin esto, quien usa el teclado perdería su sitio.
+              list.current?.querySelector<HTMLElement>('.filter')?.focus({ preventScroll: true })
+            }}
+          >
+            Clear filters
+          </button>
+        )}
+      </div>
       {spots.length === 0 ? (
         <p className="empty">No spots match your search</p>
       ) : (
-        <ul className="rows">
+        <ul className="rows" ref={rows}>
           {spots.map((spot) => {
             const storage = storageLabel(spot, signedIn)
             return (
-              <li key={spot.id}>
+              <li key={spot.id} data-id={spot.id}>
                 <button
                   type="button"
                   className="row"
+                  style={shapeStyle(spot.type)}
                   aria-current={spot.id === selectedId || undefined}
                   onClick={() => onSelect(spot.id)}
                 >
-                  <span>
-                    <span className="row-name">{spot.name}</span>
-                    {storage && <span className="row-storage"> {storage}</span>}
-                  </span>
+                  <SpotImage spot={spot} square />
+                  <span className="row-text">
+                    <span className="row-name">{spot.name}</span>{' '}
+                    <span className="row-kind">{storage ?? TYPE_LABELS[spot.type]}</span>
+                  </span>{' '}
                   <span className="row-place">{formatDistance(distanceBetween(center, spot))}</span>
                 </button>
               </li>

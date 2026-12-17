@@ -7,7 +7,7 @@ guardan spots privados, pero están ocultas al público. **En marcha: la
 parte 2 de la fase 2b, proponer y aprobar spots.**
 
 - Web: https://skate-spots.guillempr2003.workers.dev
-- Todo lo hecho está fusionado en `main` y publicado (PR #3 a #13).
+- Todo lo hecho está fusionado en `main` y publicado (PR #3 a #14).
 
 ## Fases
 
@@ -23,7 +23,11 @@ parte 2 de la fase 2b, proponer y aprobar spots.**
 ## Qué hace hoy
 
 - Mapa de Barcelona en inglés, con modo claro y oscuro, en escritorio y móvil.
-- Lista ordenada por distancia al centro del mapa, con búsqueda y filtros por tipo y obstáculo.
+- Lista ordenada por distancia al centro del mapa, con búsqueda y filtros por tipo (cualquiera de los elegidos) y obstáculo (todos los elegidos).
+- El spot más cercano al centro del mapa se ve en grande, con su imagen y su nombre, y cambia al mover el mapa.
+- Aún no hay fotos: `SpotImage` dibuja los obstáculos de cada spot sobre el color de su tipo.
+- El diseño sigue Material 3 Expressive con colores propios y sin librerías: todo está en `src/styles.css`. Cada tipo de spot
+  tiene su forma en `src/shapes.ts`.
 - Ficha de cada spot, con "Get directions" y un enlace para compartirlo.
 - Sin cuenta, los spots que añade cada persona se guardan solo en su navegador.
 - Si la API falla, tarda más de 4 segundos o devuelve datos no válidos, la web usa el catálogo que lleva incluido.
@@ -52,7 +56,7 @@ Guías: [api.md](api.md) (catálogo y cómo editar spots) y [accounts.md](accoun
 ## Servicios configurados
 
 - **Cloudflare:** al fusionar en `main` se publica la web. Cada PR tiene su versión de prueba.
-- **Supabase:** migraciones 0001 y 0002 ejecutadas; falta la 0003; usuarios `api_reader` y `api_accounts` creados.
+- **Supabase:** migraciones 0001 a 0003 ejecutadas; usuarios `api_reader` y `api_accounts` creados.
 - **Google Cloud:** la app debe seguir en modo "Testing", para que solo entren las cuentas de "Test users".
 - **Stadia Maps:** autorizada solo la dirección de la web publicada.
 
@@ -65,8 +69,7 @@ su clave `sb_publishable_` y los identificadores de Hyperdrive sí, porque no so
 Diseño: [2026-12-17-proposals-design.md](superpowers/specs/2026-12-17-proposals-design.md).
 
 - [x] Entrega 1: migración, `seed.sql` y API.
-- [ ] En Supabase: ejecutar la migración 0003 **antes de fusionar la entrega 1** y nombrar administrador
-      ([accounts.md](accounts.md)).
+- [x] En Supabase: ejecutar la migración 0003 y nombrar administrador ([accounts.md](accounts.md)).
 - [ ] Entrega 2: proponer desde la ficha y ver el estado. Al editar, la web da por hecho que un error 409 es
       la cuenta llena: hay que distinguir `locked`.
 - [ ] Entrega 3: pantalla de revisión.
@@ -103,7 +106,7 @@ Diseño: [2026-12-17-proposals-design.md](superpowers/specs/2026-12-17-proposals
 ## Cómo comprobar que todo está bien
 
     npm ci
-    npm test            # 304 tests el 2026-12-17
+    npm test            # 319 tests el 2026-12-17
     npm run lint
     npm run typecheck
     npm run build
