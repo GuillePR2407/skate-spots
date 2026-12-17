@@ -9,7 +9,7 @@ import { macba, mine } from './test-spots'
 
 // Leaflet necesita un navegador real; aquí solo importa qué recibe y qué comunica el mapa.
 vi.mock('./components/SpotMap', () => ({
-  default: ({ spots, picking, draft, onPick, onTap, onCenterChange, onLocateError }: SpotMapProps) => (
+  default: ({ spots, picking, draft, onPick, onTap, onCenterChange, onLocateError, onUserMove }: SpotMapProps) => (
     <div data-testid="map">
       <ul>{spots.map((s) => <li key={s.id}>{s.name}</li>)}</ul>
       {draft && <p>punto provisional {draft.lat},{draft.lng}</p>}
@@ -17,6 +17,7 @@ vi.mock('./components/SpotMap', () => ({
       {picking && <button onClick={() => onPick(40.4, -3.7)}>otro punto</button>}
       <button onClick={() => onCenterChange({ lat: 51.5, lng: -0.11 })}>mover a Londres</button>
       <button onClick={onTap}>tocar el mapa</button>
+      <button onClick={() => onUserMove({ lat: 41.38, lng: 2.5 })}>estoy al este</button>
       <button onClick={onLocateError}>fallo ubicación</button>
     </div>
   ),
@@ -241,4 +242,60 @@ test('avisa si no hay ubicación', async () => {
   await start()
   await click('fallo ubicación')
   expect(screen.getByRole('alert')).toHaveTextContent("Couldn't get your location")
+})
+
+const toMaps = () => screen.getByRole('link', { name: /Open in Google Maps/ })
+const numbers = () => [...document.querySelectorAll('.row-stop')].map((stop) => stop.textContent)
+const spotAt = (index: number) => ({ ...macba, id: `s${index}`, name: `Spot ${index}`, lng: 2 + index / 100 })
+const startWith = (count: number) =>
+  start(createLocalRepository(localStorage, async () => Array.from({ length: count }, (_, index) => spotAt(index + 1))))
+
+test('elige varios spots y abre una ruta por todos, en el orden más corto', async () => {
+  await startWith(3)
+  await click('Plan route')
+  expect(screen.getByRole('button', { name: 'Open in Google Maps' })).toBeDisabled()
+  for (const name of [/Spot 1 /, /Spot 3 /, /Spot 2 /]) await click(name)
+  expect(card('Spot 1')).not.toBeInTheDocument()
+  expect(toMaps()).toHaveTextContent('(3)')
+  const { searchParams } = new URL(toMaps().getAttribute('href')!)
+  expect([searchParams.get('origin'), searchParams.get('waypoints'), searchParams.get('destination')]).toEqual(
+    [1, 2, 3].map((index) => `${macba.lat},${spotAt(index).lng}`),
+  )
+  expect(screen.getByText(/Starts at Spot 1/)).toBeInTheDocument()
+  await click(/Spot 2 /)
+  expect(toMaps()).toHaveTextContent('(2)')
+  expect(numbers()).toHaveLength(2)
+  await click('Cancel')
+  expect(numbers()).toEqual([])
+  await click(/Spot 1 /)
+  expect(card('Spot 1')).toBeInTheDocument()
+})
+
+test('con la ubicación, la ruta empieza donde está la persona', async () => {
+  await startWith(3)
+  await click('estoy al este')
+  await click('Plan route')
+  for (const name of [/Spot 1 /, /Spot 3 /]) await click(name)
+  const { searchParams } = new URL(toMaps().getAttribute('href')!)
+  expect(searchParams.has('origin')).toBe(false)
+  expect(searchParams.get('destination')).toBe(`${macba.lat},${spotAt(1).lng}`)
+  expect(screen.queryByText(/Starts at/)).not.toBeInTheDocument()
+})
+
+test('no deja pasar del máximo de spots', async () => {
+  await startWith(11)
+  await click('Plan route')
+  for (let index = 1; index <= 11; index++) await click(new RegExp(`Spot ${index} `))
+  expect(screen.getByRole('alert')).toHaveTextContent('You can choose up to 10 spots.')
+  expect(toMaps()).toHaveTextContent('(10)')
+})
+
+test('al filtrar, las paradas elegidas siguen en el mapa y en la ruta', async () => {
+  await startWith(3)
+  await click('Plan route')
+  await click(/Spot 1 /)
+  await userEvent.type(search(), 'Spot 2')
+  expect(inList()).toEqual(['Spot 2'])
+  expect(onMap()).toEqual(['Spot 2', 'Spot 1'])
+  expect(toMaps()).toHaveTextContent('(1)')
 })

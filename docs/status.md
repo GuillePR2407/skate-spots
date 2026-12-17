@@ -4,7 +4,8 @@
 
 **En una frase:** el mapa está publicado y lee los 25 spots de una base de datos propia. Las cuentas
 guardan spots privados, que se pueden proponer para el mapa público, pero están ocultas al público.
-El administrador ya puede añadir fotos desde el teléfono. **Siguiente: las rutas en Google Maps.**
+El administrador ya puede añadir fotos desde el teléfono. **Siguiente: probar en la calle la
+ubicación y las rutas, y elegir entre los clips y la app móvil.**
 
 - Web: https://skate-spots.guillempr2003.workers.dev
 - Todo lo hecho está fusionado en `main` y publicado (PR #3 a #18).
@@ -20,7 +21,7 @@ El administrador ya puede añadir fotos desde el teléfono. **Siguiente: las rut
 | Rediseño: imagen del spot más cercano, Material 3 Expressive y versión móvil | Hecho (PR #15). Falta probarlo en un teléfono real y en Safari |
 | 3. Fotos y clips | Fotos del administrador: hechas y publicadas (PR #18). Clips y fotos de otras personas: sin empezar |
 | Ubicación en el mapa | Hecha. Falta probarla en la calle |
-| Rutas en Google Maps | Decididas ([plan.md](plan.md)). Sin empezar |
+| Rutas en Google Maps | Hechas. Falta probarlas en un teléfono |
 | Después: app móvil, abrir las cuentas, perfiles, comentarios, eventos, feed | Sin empezar |
 
 ## Qué hace hoy
@@ -35,6 +36,7 @@ El administrador ya puede añadir fotos desde el teléfono. **Siguiente: las rut
 - En móvil, la lista es un panel que se abre desde abajo y se cierra tocando el mapa. El tema y la cuenta están
   en el menú que se abre desde el nombre de la aplicación.
 - "Locate me" enseña dónde estás con un punto azul, que se mueve contigo. La posición no se guarda ni se envía.
+- "Plan route" abre en Google Maps una ruta por los spots elegidos, en el orden más corto en línea recta.
 - Ficha de cada spot, con "Get directions" y un enlace para compartirlo.
 - Sin cuenta, los spots que añade cada persona se guardan solo en su navegador.
 - Si la API falla, tarda más de 4 segundos o devuelve datos no válidos, la web usa el catálogo que lleva incluido.
@@ -86,9 +88,8 @@ su clave `sb_publishable_` y los identificadores de Hyperdrive sí, porque no so
 
 ### 2. Próximas entregas
 - [x] Ubicación: un punto azul que se mueve contigo al pulsar "Locate me" (`UserLocation.tsx`). Falta probarla en la calle.
-- [ ] Rutas: un botón "Plan route" junto a "Locate me" activa un modo para tocar spots en el mapa o en la lista. Abajo
-      quedan el número de elegidos, "Open in Google Maps" y "Cancel". Antes de publicarlas, probar en un
-      teléfono cuántas paradas muestra Google.
+- [x] Rutas: "Plan route" activa un modo para tocar hasta 10 spots en el mapa o en la lista (`src/spots/route.ts`).
+- [ ] Comprobar en un teléfono cuántas paradas muestra Google, en su app y en el navegador.
 
 Más adelante, sin orden decidido:
 
@@ -127,7 +128,7 @@ Más adelante, sin orden decidido:
 ## Cómo comprobar que todo está bien
 
     npm ci
-    npm test            # 366 tests el 2026-12-17
+    npm test            # 380 tests el 2026-12-17
     npm run lint
     npm run typecheck
     npm run build

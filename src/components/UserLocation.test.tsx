@@ -28,13 +28,13 @@ async function press() {
 }
 
 function setup() {
-  const [onShow, onError] = [vi.fn(), vi.fn()]
+  const [onShow, onMove, onError] = [vi.fn(), vi.fn(), vi.fn()]
   const view = render(
     <MapContainer center={[41.38, 2.17]} zoom={13}>
-      <UserLocation onShow={onShow} onError={onError} />
+      <UserLocation onShow={onShow} onMove={onMove} onError={onError} />
     </MapContainer>,
   )
-  return { ...view, onShow, onError, dots: () => view.container.querySelectorAll('.me').length }
+  return { ...view, onShow, onMove, onError, dots: () => view.container.querySelectorAll('.me').length }
 }
 
 test('no pide la ubicación hasta que se pulsa', async () => {
@@ -73,14 +73,16 @@ test('avisa si no la encuentra, y se puede volver a pulsar', async () => {
 })
 
 test('perder la señal un momento no quita el punto ni avisa; retirar el permiso sí', async () => {
-  const { onError, dots } = setup()
+  const { onError, onMove, dots } = setup()
   await press()
   moveTo(41.4)
+  expect(onMove).toHaveBeenLastCalledWith({ lat: 41.4, lng: 2.17 })
   fail(3)
   expect(dots()).toBe(1)
   expect(onError).not.toHaveBeenCalled()
   fail(1)
   expect(dots()).toBe(0)
+  expect(onMove).toHaveBeenLastCalledWith(null)
   expect(onError).toHaveBeenCalledOnce()
 })
 

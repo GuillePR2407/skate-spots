@@ -19,9 +19,11 @@ interface Position extends Coordinates {
  * Dónde está quien mira el mapa. Solo se pide al pulsar el botón; desde entonces el punto se mueve con la
  * persona. La posición no sale de esta página: ni se guarda ni se envía.
  */
-export default function UserLocation({ onShow, onError }: {
+export default function UserLocation({ onShow, onMove, onError }: {
   /** Llevar el mapa a la posición. Solo al pulsar: mientras se camina, el mapa no se mueve solo. */
   onShow(at: Coordinates, zoom: number): void
+  /** La posición ha cambiado, o null si ya no se sabe. */
+  onMove(at: Coordinates | null): void
   onError(): void
 }) {
   const [position, setPosition] = useState<Position | null>(null)
@@ -31,6 +33,7 @@ export default function UserLocation({ onShow, onError }: {
     locationfound: ({ latlng, accuracy }) => {
       const next = { lat: latlng.lat, lng: latlng.lng, accuracy }
       setPosition(next)
+      onMove({ lat: next.lat, lng: next.lng })
       if (!waiting) return
       setWaiting(false)
       show(next)
@@ -40,6 +43,7 @@ export default function UserLocation({ onShow, onError }: {
       if (position && code !== PERMISSION_DENIED) return
       map.stopLocate()
       setPosition(null)
+      onMove(null)
       setWaiting(false)
       onError()
     },
