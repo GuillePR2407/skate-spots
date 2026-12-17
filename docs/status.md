@@ -3,8 +3,8 @@
 Última actualización: 2026-12-17. Para retomar, lee esto primero.
 
 **En una frase:** el mapa está publicado y lee los 25 spots de una base de datos propia. Las cuentas
-guardan spots privados, pero están ocultas al público. **Lo siguiente es
-aprobar el diseño de la parte 2 de la fase 2b (proponer y aprobar spots) y construirla.**
+guardan spots privados, pero están ocultas al público. **En marcha: la
+parte 2 de la fase 2b, proponer y aprobar spots.**
 
 - Web: https://skate-spots.guillempr2003.workers.dev
 - Todo lo hecho está fusionado en `main` y publicado (PR #3 a #13).
@@ -16,7 +16,7 @@ aprobar el diseño de la parte 2 de la fase 2b (proponer y aprobar spots) y cons
 | 1. Publicar el mapa | Hecha |
 | 2a. Catálogo desde una API | Hecha |
 | 2b. Cuentas, parte 1: cuentas y spots privados | Hecha y probada con una cuenta real |
-| 2b. Parte 2: proponer y aprobar spots | Diseño escrito, pendiente de aprobar |
+| 2b. Parte 2: proponer y aprobar spots | Diseño aprobado. Entrega 1 (base de datos y API) hecha; faltan las pantallas |
 | 2b. Parte 3: "confirmado por X personas" | Sin diseñar |
 | 3 en adelante: fotos y clips, app móvil, perfiles, eventos, feed | Sin empezar |
 
@@ -52,7 +52,7 @@ Guías: [api.md](api.md) (catálogo y cómo editar spots) y [accounts.md](accoun
 ## Servicios configurados
 
 - **Cloudflare:** al fusionar en `main` se publica la web. Cada PR tiene su versión de prueba.
-- **Supabase:** migraciones 0001 y 0002 ejecutadas; usuarios `api_reader` y `api_accounts` creados.
+- **Supabase:** migraciones 0001 y 0002 ejecutadas; falta la 0003; usuarios `api_reader` y `api_accounts` creados.
 - **Google Cloud:** la app debe seguir en modo "Testing", para que solo entren las cuentas de "Test users".
 - **Stadia Maps:** autorizada solo la dirección de la web publicada.
 
@@ -62,9 +62,13 @@ su clave `sb_publishable_` y los identificadores de Hyperdrive sí, porque no so
 ## Por hacer
 
 ### 1. Fase 2b, parte 2: proponer y aprobar spots
-- [ ] Aprobar el diseño: [2026-12-17-proposals-design.md](superpowers/specs/2026-12-17-proposals-design.md).
-- [ ] Entrega 1: migración, `seed.sql` y API.
-- [ ] Entrega 2: proponer desde la ficha y ver el estado.
+Diseño: [2026-12-17-proposals-design.md](superpowers/specs/2026-12-17-proposals-design.md).
+
+- [x] Entrega 1: migración, `seed.sql` y API.
+- [ ] En Supabase: ejecutar la migración 0003 **antes de fusionar la entrega 1** y nombrar administrador
+      ([accounts.md](accounts.md)).
+- [ ] Entrega 2: proponer desde la ficha y ver el estado. Al editar, la web da por hecho que un error 409 es
+      la cuenta llena: hay que distinguir `locked`.
 - [ ] Entrega 3: pantalla de revisión.
 
 ### 2. Después
@@ -99,7 +103,7 @@ su clave `sb_publishable_` y los identificadores de Hyperdrive sí, porque no so
 ## Cómo comprobar que todo está bien
 
     npm ci
-    npm test            # 254 tests el 2026-12-17
+    npm test            # 304 tests el 2026-12-17
     npm run lint
     npm run typecheck
     npm run build

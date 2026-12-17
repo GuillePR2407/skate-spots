@@ -2,6 +2,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { postgis } from '@electric-sql/pglite-postgis'
 import spots from './migrations/0001_spots.sql?raw'
 import accounts from './migrations/0002_accounts.sql?raw'
+import proposals from './migrations/0003_proposals.sql?raw'
 import seed from './seed.sql?raw'
 import type { Query } from './spotStore'
 
@@ -19,6 +20,7 @@ export async function openTestDb() {
   await db.exec(SUPABASE)
   await db.exec(spots)
   await db.exec(accounts)
+  await db.exec(proposals)
   await db.exec(seed)
   const query: Query = async (text, params) => (await db.query<Record<string, unknown>>(text, params)).rows
   return { db, query }

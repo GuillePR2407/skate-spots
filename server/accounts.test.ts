@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import type { SpotDraft } from '../src/spots/types'
 import { MAX_SPOTS, createAccountStore } from './accountStore'
 import { createApp } from './app'
+import { createProposalStore } from './proposalStore'
 import { openTestDb } from './testDb'
 
 const [ANA, BEA, ID, ID2] = ['1', '2', 'a', 'b'].map((d) => `${d.repeat(8)}-${d.repeat(4)}-4${d.repeat(3)}-8${d.repeat(3)}-${d.repeat(12)}`)
@@ -25,6 +26,7 @@ const app = createApp(
     // La sesión de prueba es directamente el id del usuario.
     readSession: async (token) => ([ANA, BEA].includes(token) ? token : null),
     store: createAccountStore(fixture.query),
+    proposals: createProposalStore(fixture.query),
   }),
 )
 const call = (method: string, path: string, user?: string, body?: unknown) =>
@@ -62,7 +64,7 @@ test('la cuenta se crea al declarar la edad, y repetirlo no falla', async () => 
   expect((await join(ANA)).status).toBe(200)
   expect((await join(ANA)).status).toBe(200)
   const response = await call('GET', '/api/me', ANA)
-  expect(await response.json()).toEqual({ account: { id: ANA } })
+  expect(await response.json()).toEqual({ account: { id: ANA, admin: false } })
   expect(response.headers.get('cache-control')).toBe('no-store')
 })
 
@@ -179,7 +181,7 @@ test('los demás usuarios de la base de datos no llegan a las cuentas', async ()
 })
 
 test('el usuario de las cuentas no llega al catálogo ni a los usuarios de Supabase', async () => {
-  for (const sql of ["update public.spots set name = 'x'", 'select * from auth.users', 'delete from auth.users', "update private.accounts set over16_at = now()"]) {
+  for (const sql of ["update public.spots set name = 'x'", 'select * from auth.users', 'delete from auth.users', "update private.accounts set over16_at = now()", `insert into private.accounts (id, is_admin) values ('${ANA}', true)`]) {
     await expect(fixture.db.query(sql), sql).rejects.toThrow(/permission denied/)
   }
 })
@@ -188,6 +190,7 @@ test('un fallo no deja datos personales en el registro', async () => {
   const log = vi.spyOn(console, 'error').mockImplementation(() => {})
   const broken = createApp(() => { throw new Error() }, () => ({
     readSession: async () => ANA,
+    proposals: createProposalStore(fixture.query),
     store: { ...createAccountStore(fixture.query), list: async () => { throw Object.assign(new Error('falla'), { detail: 'Mi bordillo' }) } },
   }))
   expect((await broken.request('/api/me/spots', { headers: { Authorization: 'Bearer x' } })).status).toBe(503)

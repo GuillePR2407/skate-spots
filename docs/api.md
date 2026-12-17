@@ -42,8 +42,10 @@ usa el que lleva incluido (`src/spots/curated.ts`) y deja un aviso en la consola
 1. Edita `src/spots/curated.ts` y `docs/spot-sources.md`.
 2. Ejecuta `npm run db:seed`, que actualiza `server/seed.sql`. Un test avisa si se olvida.
 3. Ejecuta `server/seed.sql` en el "SQL Editor" de Supabase. Es lo que cambia la web publicada: hasta
-   entonces, muestra los datos anteriores (con hasta 5 minutos de caché). Deja la tabla igual que el archivo:
-   también borra los spots que ya no estén en él.
+   entonces, muestra los datos anteriores (con hasta 5 minutos de caché). Los spots propios quedan igual que
+   en el archivo: borra los que ya no estén en él. Los propuestos por la gente (`origin = 'proposal'`) no se tocan.
+
+No ejecutes una copia antigua de `seed.sql` después de la migración 0003: borraría los spots propuestos.
 
 ## Desarrollo
 

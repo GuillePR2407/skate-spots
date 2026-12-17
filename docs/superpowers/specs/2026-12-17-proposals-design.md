@@ -1,6 +1,6 @@
 # Fase 2b, parte 2: proponer y aprobar spots
 
-Estado: pendiente de aprobar. Parte de [docs/plan.md](../../plan.md) y de la
+Estado: aprobado el 2026-12-17, sin límite geográfico. Parte de [docs/plan.md](../../plan.md) y de la
 [parte 1](2026-12-16-accounts-design.md).
 
 ## Intención
@@ -44,9 +44,8 @@ actualizar el catálogo borrara los spots de la gente.
 | Aprobado | Ninguna: es un spot más del mapa | Nada más. Lo mantiene el administrador |
 
 - Solo se proponen spots de la cuenta. Los del navegador hay que importarlos antes.
-- Hacen falta nombre, ciudad y descripción. No se admiten spots con estado "Gone".
-- Solo a menos de 30 km del centro de Barcelona, por la regla de ir ciudad a ciudad. Fuera de ahí se
-  explica y el spot sigue siendo privado.
+- Se admiten spots de cualquier lugar del mundo.
+- Hacen falta nombre, ciudad, país y descripción. No se admiten spots con estado "Gone".
 - Si hay un spot público a menos de 100 m, se avisa, pero se puede enviar.
 - En los DIY, la declaración añade que quien los cuida está de acuerdo.
 - Máximo 10 propuestas en revisión por cuenta.
@@ -97,8 +96,8 @@ Todas las rutas exigen sesión y no se guardan en caché.
 | `POST /api/admin/spots/:id/retire` | Retira del mapa un spot propuesto, con motivo |
 
 - Las rutas de administrador responden 404 a cualquier otra cuenta.
-- Editar un spot en revisión responde 409. Lo comprueba el servidor, no solo la pantalla.
-- El servidor repite todas las comprobaciones: datos obligatorios, distancia, declaración y límite.
+- Editar un spot en revisión o ya aprobado responde 409. Lo comprueba el servidor, no solo la pantalla.
+- El servidor repite todas las comprobaciones: datos obligatorios, declaración y límite.
 - El spot público recibe un identificador nuevo, para que nadie pueda elegir uno que ya exista.
 
 ## Casos que hay que cuidar
@@ -127,4 +126,4 @@ No hay dependencias nuevas.
 2. Marcar tu cuenta como administrador con una orden SQL.
 
 ## A criterio de quien lo construya
-Los 30 km, los 100 m, las 10 propuestas y los textos exactos.
+Los 100 m, las 10 propuestas y los textos exactos.

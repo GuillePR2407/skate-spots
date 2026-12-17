@@ -48,6 +48,14 @@ test('repetir la carga actualiza sin duplicar y quita lo que ya no está', () =>
   expect(spots.find((s) => s.id === first.id)?.name).toBe("L'altre")
 }))
 
+test('la carga del catálogo respeta los spots propuestos por la gente', () => rollback(async () => {
+  await insert({ id: 'propuesto' })
+  await fixture.db.exec("update spots set origin = 'proposal' where id = 'propuesto'")
+  await fixture.db.exec(buildSeed(CURATED_SPOTS).replace(/^(begin|commit);$/gm, ''))
+  expect(await store.find('propuesto')).not.toBeNull()
+  expect(await store.list()).toHaveLength(CURATED_SPOTS.length + 1)
+}))
+
 test('busca por id', async () => {
   expect((await store.find('macba'))?.name).toBe('MACBA')
   expect(await store.find('nada')).toBeNull()

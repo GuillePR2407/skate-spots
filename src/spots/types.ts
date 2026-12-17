@@ -39,6 +39,26 @@ export const NO_FILTERS: SpotFilters = { query: '', type: 'all', obstacle: 'all'
 /** Máximo de caracteres que admite el servidor. */
 export const TEXT_LIMITS = { name: 100, city: 100, country: 100, description: 2000 } as const
 
+export const REJECTION_REASONS = {
+  duplicate: 'Already on the map',
+  'private-property': 'Private property',
+  unsafe: 'Safety risk',
+  'not-enough-detail': 'Not enough detail',
+  'diy-crew': "Needs the DIY crew's OK",
+  other: 'Other',
+} as const
+
+export type RejectionReason = keyof typeof REJECTION_REASONS
+
+/** Máximo de caracteres de la nota que acompaña al motivo. */
+export const MAX_NOTE = 500
+
+/** En qué ha quedado la propuesta de publicar un spot privado. */
+export type Proposal =
+  | { state: 'pending' }
+  | { state: 'approved'; publicId: string }
+  | { state: 'rejected'; reason: RejectionReason; note?: string }
+
 export interface Coordinates {
   lat: number
   lng: number
@@ -60,4 +80,6 @@ export interface Spot extends SpotDraft {
   /** Está en la cuenta y no en este navegador. Solo existe en pantalla: nunca se guarda. */
   inAccount?: true
   createdAt?: string
+  /** Solo en spots de la cuenta que se han propuesto para el mapa público. */
+  proposal?: Proposal
 }

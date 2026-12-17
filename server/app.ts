@@ -1,7 +1,8 @@
 import { Hono } from 'hono'
 import type { Coordinates } from '../src/spots/types'
 import { createAccountRoutes } from './accountRoutes'
-import type { Accounts } from './accountRoutes'
+import { createAdminRoutes } from './adminRoutes'
+import type { Accounts } from './auth'
 import { failure } from './failure'
 import type { SpotStore } from './spotStore'
 
@@ -52,6 +53,7 @@ export function createApp<Bindings extends object>(
   })
 
   app.route('/api/me', createAccountRoutes(getAccounts))
+  app.route('/api/admin', createAdminRoutes(getAccounts))
 
   app.notFound((c) => c.json(failure('not_found', 'Not found'), 404))
 
