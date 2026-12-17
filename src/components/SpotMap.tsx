@@ -1,10 +1,14 @@
 import L from 'leaflet'
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import { MapContainer, Marker, TileLayer, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
+import { prefersStill } from '../motion'
 import { START_CENTER } from '../spots/curated'
+import { pickFeatured } from '../spots/featured'
 import type { Coordinates, Spot } from '../spots/types'
 import type { Theme } from '../theme'
+import SpotImage from './SpotImage'
 import 'leaflet/dist/leaflet.css'
 
 export interface SpotMapProps {
@@ -25,6 +29,14 @@ export interface SpotMapProps {
 }
 
 const START_ZOOM = 13
+const SPOT_ZOOM = 15
+const LOCATE_ZOOM = 14
+
+/** Móvil. El mismo ancho que en styles.css. */
+const isNarrow = () => window.matchMedia('(max-width: 767px)').matches
+
+/** Parte de la pantalla que ocupa en móvil el panel abierto. La misma que --sheet en styles.css. */
+const SHEET = 0.72
 
 /** En local no pide clave. En producción hay que autorizar el dominio en la cuenta de Stadia Maps. */
 const TILES: Record<Theme, string> = {
@@ -38,25 +50,61 @@ const ATTRIBUTION = [
 ]
   .map(([href, name]) => `&copy; <a href="${href}">${name}</a>`)
   .join(' ')
-const SPOT_ZOOM = 15
 
-function Pin({ spot, selected, onSelect }: { spot: Spot; selected: boolean; onSelect(id: string): void }) {
+/** Lo que tarda Leaflet en hacer aparecer las imágenes del mapa ya cargadas, con algo de margen. */
+const TILE_FADE = 300
+
+/** Al cambiar de tema, el mapa anterior se queda debajo hasta que el nuevo se ve del todo. */
+function Tiles({ theme }: { theme: Theme }) {
+  const [loaded, setLoaded] = useState(theme)
+  const timer = useRef(0)
+  useEffect(() => () => clearTimeout(timer.current), [theme])
+  return [...new Set([loaded, theme])].map((name) => (
+    <TileLayer
+      key={name}
+      url={TILES[name]}
+      maxZoom={20}
+      attribution={ATTRIBUTION}
+      zIndex={name === theme ? 2 : 1}
+      eventHandlers={{
+        load: () => {
+          if (name !== theme || loaded === theme) return
+          clearTimeout(timer.current)
+          timer.current = window.setTimeout(() => setLoaded(theme), TILE_FADE)
+        },
+      }}
+    />
+  ))
+}
+
+function Pin({ spot, selected, featured, onSelect }: {
+  spot: Spot
+  selected: boolean
+  /** Es el más cercano al centro: se ve en grande, con su imagen y su nombre. */
+  featured: boolean
+  onSelect(id: string): void
+}) {
+  // El icono no depende de si está elegido: al cambiarlo, Leaflet crea otro elemento y no habría transición.
   const icon = useMemo(
     () =>
       L.divIcon({
-        className: ['pin', `pin-${spot.source}`, `pin-${spot.status}`, selected && 'pin-selected']
-          .filter(Boolean)
-          .join(' '),
-        html: '<span></span>',
+        className: `pin pin-${spot.source} pin-${spot.status}`,
+        html: '<span class="dot"></span>',
         iconSize: [32, 32],
       }),
-    [spot.source, spot.status, selected],
+    [spot.source, spot.status],
   )
-  // Leaflet deja los marcadores en el orden de tabulación, pero no los activa con el teclado.
   const marker = useRef<L.Marker>(null)
+  const [host, setHost] = useState<HTMLElement | null>(null)
+  // La pegatina se crea la primera vez que hace falta y se queda, para que también pueda encoger al salir.
+  const [everFeatured, setEverFeatured] = useState(featured)
+  if (featured && !everFeatured) setEverFeatured(true)
+
+  // Leaflet deja los marcadores en el orden de tabulación, pero no los activa con el teclado.
   useEffect(() => {
     const element = marker.current?.getElement()
     if (!element) return
+    setHost(element)
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Enter' && event.key !== ' ') return
       event.preventDefault()
@@ -66,19 +114,79 @@ function Pin({ spot, selected, onSelect }: { spot: Spot; selected: boolean; onSe
     return () => element.removeEventListener('keydown', onKey)
   }, [icon, spot.id, onSelect])
 
+  useEffect(() => {
+    host?.classList.toggle('pin-selected', selected)
+  }, [host, selected])
+
   return (
-    <Marker
-      ref={marker}
-      position={[spot.lat, spot.lng]}
-      icon={icon}
-      title={spot.name}
-      zIndexOffset={selected ? 1000 : 0}
-      eventHandlers={{ click: () => onSelect(spot.id) }}
-    />
+    <>
+      <Marker
+        ref={marker}
+        position={[spot.lat, spot.lng]}
+        icon={icon}
+        title={spot.name}
+        zIndexOffset={selected || featured ? 1000 : 0}
+        eventHandlers={{ click: () => onSelect(spot.id) }}
+      />
+      {host &&
+        everFeatured &&
+        createPortal(
+          // El marcador ya dice el nombre en su título.
+          <span className={featured ? 'sticker shown' : 'sticker'} aria-hidden="true">
+            <SpotImage spot={spot} />
+            <span className="sticker-name">{spot.name}</span>
+          </span>,
+          host,
+        )}
+    </>
   )
 }
 
-const DRAFT_ICON = L.divIcon({ className: 'pin pin-draft', html: '<span></span>', iconSize: [32, 32] })
+/** Hueco que necesita la pegatina alrededor del marcador, en píxeles. */
+const ROOM = { narrow: { side: 84, above: 175 }, wide: { side: 115, above: 230 } }
+
+/** Los marcadores. El más cercano al centro se ve en grande y va cambiando mientras se mueve el mapa. */
+function Pins({ spots, selectedId, picking, onSelect }: Pick<SpotMapProps, 'spots' | 'selectedId' | 'picking' | 'onSelect'>) {
+  const [nearest, setNearest] = useState<string | null>(null)
+  const frame = useRef(0)
+  const map = useMap()
+  const update = useCallback(() => {
+    const { x, y } = map.getSize()
+    const { side, above } = isNarrow() ? ROOM.narrow : ROOM.wide
+    const points = spots.map(({ id, lat, lng }) => {
+      const point = map.latLngToContainerPoint([lat, lng])
+      return { id, x: point.x, y: point.y }
+    })
+    const area = { left: side, right: x - side, top: above, bottom: y - 24 }
+    setNearest((current) => pickFeatured(points, area, { x: x / 2, y: y / 2 }, current))
+  }, [map, spots])
+
+  useMapEvents({
+    move: () => {
+      cancelAnimationFrame(frame.current)
+      frame.current = requestAnimationFrame(update)
+    },
+    resize: update,
+  })
+  useEffect(() => {
+    frame.current = requestAnimationFrame(update)
+    return () => cancelAnimationFrame(frame.current)
+  }, [update])
+
+  // Con un spot elegido, su imagen ya está en la ficha.
+  const featured = selectedId === null && !picking ? nearest : null
+  return spots.map((spot) => (
+    <Pin
+      key={spot.id}
+      spot={spot}
+      selected={spot.id === selectedId}
+      featured={spot.id === featured}
+      onSelect={onSelect}
+    />
+  ))
+}
+
+const DRAFT_ICON = L.divIcon({ className: 'pin pin-draft', html: '<span class="dot"></span>', iconSize: [32, 32] })
 
 function DraftPin({ at, onMove }: { at: { lat: number; lng: number }; onMove(lat: number, lng: number): void }) {
   return (
@@ -99,17 +207,22 @@ function DraftPin({ at, onMove }: { at: { lat: number; lng: number }; onMove(lat
   )
 }
 
-/** Píxeles tapados por abajo. En escritorio la ficha ocupa una esquina y no cuenta. */
-function coveredBottom(map: L.Map, overlay: HTMLElement | null): number {
-  if (!overlay) return 0
-  const area = map.getContainer().getBoundingClientRect()
-  const card = overlay.getBoundingClientRect()
-  if (card.width < area.width * 0.7) return 0
-  return Math.min(area.height, Math.max(0, area.bottom - card.top))
+/** Píxeles tapados por la ficha. Si solo ocupa una esquina, no cuenta. */
+function coveredByCard(map: L.Map, card: HTMLElement | null): number {
+  if (!card || card.offsetWidth < map.getSize().x * 0.7) return 0
+  // offsetTop ya es el definitivo mientras la ficha entra deslizándose.
+  return Math.max(0, map.getSize().y - card.offsetTop)
 }
 
-function Behavior({ selected, overlay, picking, onPick, onCenterChange, onLocateError }: {
+/** Píxeles tapados en móvil por el panel abierto, aunque todavía se esté desplegando. */
+function coveredByPanel(map: L.Map): number {
+  if (!isNarrow()) return 0
+  return Math.max(0, map.getContainer().getBoundingClientRect().bottom - window.innerHeight * (1 - SHEET))
+}
+
+function Behavior({ selected, draft, overlay, picking, onPick, onCenterChange, onLocateError }: {
   selected: Spot | undefined
+  draft: Coordinates | null
   overlay: RefObject<HTMLElement | null>
   picking: boolean
   onPick(lat: number, lng: number): void
@@ -119,21 +232,30 @@ function Behavior({ selected, overlay, picking, onPick, onCenterChange, onLocate
   const map = useMap()
   // Lo que hay que mantener en el centro visible cuando el mapa cambia de tamaño.
   const focus = useRef<Coordinates>(START_CENTER)
+  const id = selected?.id
+  const lat = selected?.lat
+  const lng = selected?.lng
+
+  // Al cerrarse, la ficha sigue un momento en pantalla, pero ya no cuenta.
+  const covered = useCallback(() => (id === undefined ? 0 : coveredByCard(map, overlay.current)), [map, overlay, id])
 
   const reportCenter = useCallback(() => {
     const { x, y } = map.getSize()
-    const { lat, lng } = map.containerPointToLatLng([x / 2, (y - coveredBottom(map, overlay.current)) / 2])
-    focus.current = { lat, lng }
-    onCenterChange({ lat, lng })
-  }, [map, overlay, onCenterChange])
+    const center = map.containerPointToLatLng([x / 2, (y - covered()) / 2])
+    focus.current = { lat: center.lat, lng: center.lng }
+    onCenterChange(focus.current)
+  }, [map, covered, onCenterChange])
 
+  /** Lleva un punto al centro de la parte que se ve, con `hidden` píxeles tapados por abajo. */
   const showAt = useCallback(
-    (target: Coordinates, zoom: number, animate: boolean) => {
-      const shift = coveredBottom(map, overlay.current) / 2
-      const center = map.unproject(map.project(target, zoom).add([0, shift]), zoom)
-      map.setView(center, zoom, { animate })
+    (target: Coordinates, zoom: number, hidden: number, animate = !prefersStill()) => {
+      const center = map.unproject(map.project(target, zoom).add([0, hidden / 2]), zoom)
+      if (animate) map.flyTo(center, zoom, { duration: 0.7 })
+      else map.setView(center, zoom, { animate: false })
+      // Si el mapa cambia de tamaño a mitad del vuelo, hay que acabar en el destino.
+      focus.current = target
     },
-    [map, overlay],
+    [map],
   )
 
   useMapEvents({
@@ -141,36 +263,43 @@ function Behavior({ selected, overlay, picking, onPick, onCenterChange, onLocate
       if (picking) onPick(latlng.lat, latlng.lng)
     },
     moveend: reportCenter,
+    locationfound: ({ latlng, bounds }) => showAt(latlng, Math.min(map.getBoundsZoom(bounds), LOCATE_ZOOM), covered()),
     locationerror: onLocateError,
   })
 
-  const id = selected?.id
-  const lat = selected?.lat
-  const lng = selected?.lng
   useEffect(() => {
     if (id === undefined || lat === undefined || lng === undefined) {
       // Al cerrarse la ficha cambia la parte visible aunque el mapa no se mueva.
       reportCenter()
       return
     }
-    const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    // En móvil el panel acaba de cerrarse: sin esto, Leaflet centraría con el tamaño viejo.
-    map.invalidateSize({ pan: false })
-    showAt({ lat, lng }, Math.max(map.getZoom(), SPOT_ZOOM), animate)
-  }, [map, id, lat, lng, reportCenter, showAt])
+    showAt({ lat, lng }, Math.max(map.getZoom(), SPOT_ZOOM), covered())
+  }, [map, id, lat, lng, reportCenter, showAt, covered])
 
-  // El panel cambia de tamaño en móvil y Leaflet no lo detecta solo.
+  // En móvil, el formulario tapa casi todo el mapa: el punto elegido se lleva a la parte que se ve.
+  // Solo al abrirlo: si después se elige otro punto, el mapa no se mueve.
+  const start = useRef(draft)
+  useEffect(() => {
+    start.current = draft
+  }, [draft])
+  const placed = draft !== null
+  useEffect(() => {
+    const hidden = coveredByPanel(map)
+    if (placed && start.current && hidden > 0) showAt(start.current, map.getZoom(), hidden)
+  }, [map, placed, showAt])
+
+  // Leaflet no detecta solo los cambios de tamaño, como girar el móvil.
   useEffect(() => {
     const observer = new ResizeObserver(() => {
       const { clientWidth, clientHeight } = map.getContainer()
       if (map.getSize().equals([clientWidth, clientHeight])) return
       const target = focus.current
       map.invalidateSize({ pan: false })
-      showAt(target, map.getZoom(), false)
+      showAt(target, map.getZoom(), covered(), false)
     })
     observer.observe(map.getContainer())
     return () => observer.disconnect()
-  }, [map, showAt])
+  }, [map, showAt, covered])
 
   return (
     <button
@@ -180,7 +309,7 @@ function Behavior({ selected, overlay, picking, onPick, onCenterChange, onLocate
       ref={(button) => {
         if (button) L.DomEvent.disableClickPropagation(button)
       }}
-      onClick={() => map.locate({ setView: true, maxZoom: 14 })}
+      onClick={() => map.locate()}
     >
       Locate me
     </button>
@@ -192,14 +321,13 @@ export default function SpotMap(props: SpotMapProps) {
   return (
     <div className={picking ? 'map picking' : 'map'}>
       <MapContainer center={START_CENTER} zoom={START_ZOOM} minZoom={1} zoomSnap={0.25} worldCopyJump zoomControl={false}>
-        <TileLayer url={TILES[theme]} maxZoom={20} attribution={ATTRIBUTION} />
+        <Tiles theme={theme} />
         <ZoomControl position="topright" zoomInTitle="Zoom in" zoomOutTitle="Zoom out" />
-        {spots.map((spot) => (
-          <Pin key={spot.id} spot={spot} selected={spot.id === selectedId} onSelect={onSelect} />
-        ))}
+        <Pins spots={spots} selectedId={selectedId} picking={picking} onSelect={onSelect} />
         {draft && <DraftPin at={draft} onMove={onPick} />}
         <Behavior
           selected={spots.find((spot) => spot.id === selectedId)}
+          draft={draft}
           overlay={overlay}
           picking={picking}
           onPick={onPick}

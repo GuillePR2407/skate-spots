@@ -2,6 +2,18 @@
   /* Iguales en los dos temas */
   --curb: #f4c430;
   --ink: #1c2223;
+  --paper: #f6f5ef;
+  /* Láminas teñidas de una tabla: un color por tipo de spot */
+  --ply-plaza: #d9583f;
+  --ply-street: #3d6fa6;
+  --ply-skatepark: #3d8763;
+  --ply-bowl: #2c97a3;
+  --ply-diy: #7d5ba6;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Móvil: alto del panel cerrado y abierto. --sheet está también en SpotMap.tsx */
+  --bar: calc(8rem + env(safe-area-inset-bottom));
+  --sheet: 72dvh;
 
   font-family: 'Familjen Grotesk Variable', system-ui, sans-serif;
   font-size: 1rem;
@@ -52,7 +64,7 @@ h1, h2 {
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-h1 { font-size: 1.15rem; overflow-wrap: normal; }
+h1 { font-size: 1.15rem; white-space: nowrap; }
 h2 { font-size: 1.5rem; }
 
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -64,6 +76,7 @@ button, .button {
   background: var(--raised);
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 180ms, color 180ms;
 }
 button:hover, .button:hover { background: var(--raised-hover); }
 button:disabled { opacity: 0.6; cursor: progress; }
@@ -74,15 +87,21 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .danger { background: #ff9d8a; color: var(--ink); }
 .danger:hover { background: #ffb3a4; }
 
-/* Estructura: en móvil, el mapa arriba y el panel abajo */
-.app { height: 100dvh; display: flex; flex-direction: column; }
-.stage { position: relative; flex: 1; min-height: 0; isolation: isolate; }
+/* Estructura. En móvil el panel se despliega por encima del mapa: si el mapa cambiara de tamaño, daría un salto. */
+.app { position: relative; height: 100dvh; overflow: hidden; }
+.stage { position: absolute; inset: 0 0 var(--bar); isolation: isolate; }
 .panel {
+  position: absolute;
+  inset: auto 0 0;
   display: flex;
   flex-direction: column;
+  min-height: var(--bar);
+  max-height: var(--sheet);
   background: var(--surface);
-  max-height: 75dvh;
+  box-shadow: var(--shadow);
+  transition: min-height 380ms var(--ease), background-color 250ms;
 }
+.panel.open { min-height: var(--sheet); }
 .panel > header {
   display: flex;
   align-items: center;
@@ -90,12 +109,10 @@ button:disabled { opacity: 0.6; cursor: progress; }
   gap: 0.5rem;
   padding: 0.75rem 1rem;
 }
-.panel:not(.open) .spot-list,
-.panel:not(.open) > .empty { display: none; }
 .add { margin: 0 1rem calc(1rem + env(safe-area-inset-bottom)); }
 
 /* Lista */
-.spot-list { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.spot-list { display: flex; flex-direction: column; min-height: 0; flex: 1 1 0px; transition: opacity 250ms, visibility 250ms; }
 .search, .form input, .form select, .form textarea {
   width: 100%;
   min-height: 2.75rem;
@@ -116,11 +133,10 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .rows { overflow-y: auto; min-height: 0; padding-bottom: 1rem; }
 .row {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
+  align-items: center;
+  gap: 0.75rem;
   width: 100%;
-  padding: 0.6rem 1rem;
+  padding: 0.4rem 1rem;
   border-radius: 0;
   background: none;
   text-align: left;
@@ -128,20 +144,29 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .row:hover { background: var(--raised); }
 .row:focus-visible { outline-offset: -3px; }
 .row[aria-current] { box-shadow: inset 6px 0 0 var(--curb); background: var(--raised); }
-
-.row-storage { display: block; color: var(--muted); font-size: 0.85rem; font-weight: 400; }
+.row .spot-image { flex: none; width: 4.25rem; height: 3.1rem; border-radius: 3px; }
+.row-text { flex: 1; min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
+.row-name, .row-kind { display: block; }
+.row-kind { color: var(--muted); font-size: 0.9rem; font-weight: 400; }
 .row-place { white-space: nowrap; color: var(--muted); font-weight: 400; text-align: right; }
 
 /* Ficha y avisos, sobre el mapa */
 .card, .notice, .hint { position: absolute; z-index: 1000; background: var(--surface); border-radius: 6px; box-shadow: var(--shadow); }
 .card {
   inset: auto 0.75rem 1.75rem;
-  max-height: calc(100% - 2.5rem);
-  overflow-y: auto;
-  padding: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - 5.5rem);
+  overflow: hidden;
+  transition: opacity 200ms, translate 320ms var(--ease), visibility 200ms, background-color 250ms;
 }
-.card h2 { padding-right: 2.75rem; }
-.close { position: absolute; top: 0.5rem; right: 0.5rem; width: 2.75rem; padding: 0; background: none; font-size: 1.5rem; }
+@starting-style { .card { opacity: 0; translate: 0 1.5rem; } }
+.card.leaving { opacity: 0; translate: 0 1rem; pointer-events: none; }
+.card-image { position: relative; flex: none; }
+.card-image .spot-image { display: block; width: 100%; height: clamp(6rem, 18dvh, 11rem); }
+.card-image p { position: absolute; left: 0.6rem; bottom: 0.6rem; padding: 0.05rem 0.5rem; border-radius: 3px; background: var(--ink); color: var(--paper); font-size: 0.85rem; }
+.card-body { min-height: 0; overflow-y: auto; padding: 0.9rem 1.1rem 1.1rem; }
+.close { position: absolute; z-index: 1; top: 0.5rem; right: 0.5rem; width: 2.75rem; padding: 0; background: var(--surface); font-size: 1.5rem; }
 .place { margin-top: 0.25rem; color: var(--muted); }
 .button { display: inline-flex; align-items: center; color: inherit; text-decoration: none; }
 .button.primary { color: var(--ink); }
@@ -168,14 +193,29 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .hint { background: var(--curb); color: var(--ink); font-weight: 700; }
 .hint button { color: var(--text); }
 
-/* En móvil, con la lista abierta, la ficha taparía el poco mapa que queda. */
 @media (max-width: 767px) {
-  .list-open .card { display: none; }
+  /* El nombre va sobre el mapa, para dejar sitio a los botones. */
+  h1 { position: fixed; top: 0.75rem; left: 0.75rem; padding: 0.45rem 0.7rem; border-radius: 3px; background: var(--curb); color: var(--ink); }
+  .notice, .hint { top: 3.75rem; }
+  .toggle { flex: 1; }
+  /* En una sola fila, para que quepan más spots. Se desliza hacia un lado. */
+  .filters { flex: none; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .filter { flex: none; }
+  .theme-toggle { margin-left: 0; }
+  .panel:not(.open) .spot-list { opacity: 0; visibility: hidden; overflow: hidden; }
+  .panel:not(.open) > .empty { display: none; }
+  /* Con la lista abierta, la ficha taparía el poco mapa que queda. */
+  .list-open .card, .list-open .sticker { opacity: 0; visibility: hidden; }
+  /* El aviso de importar agranda el panel: el mapa le deja sitio para no perder la atribución. */
+  .app:has(.panel:not(.open) > .import) .stage { bottom: calc(var(--bar) + 8.5rem); }
   .panel.open > .import { display: none; } /* Ya se ofrece con el mapa; aquí taparía la lista. */
 }
 
 /* Formulario */
-.form { display: flex; flex-direction: column; gap: 0.75rem; padding: 0 1rem 1rem; overflow-y: auto; }
+/* Al cambiar lo que enseña el panel, lo nuevo aparece poco a poco. */
+.form, .account, .spot-list { animation: appear 260ms ease-out; }
+@keyframes appear { from { opacity: 0; } }
+.form { display: flex; flex-direction: column; flex: 1 1 0px; min-height: 0; gap: 0.75rem; padding: 0 1rem 1rem; overflow-y: auto; }
 .form label { display: block; font-weight: 600; }
 .form label > * { display: block; margin-top: 0.25rem; font-weight: 400; }
 .form .obstacles { display: flex; flex-wrap: wrap; gap: 0 1rem; margin: 0; padding: 0; border: 0; }
@@ -195,7 +235,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .import button:not(.primary) { background: var(--surface); }
 .account .import { margin: 0; align-self: stretch; }
 .account, .account form { display: flex; flex-direction: column; align-items: flex-start; gap: 0.9rem; }
-.account { padding: 0 1rem calc(1rem + env(safe-area-inset-bottom)); overflow-y: auto; overflow-wrap: anywhere; }
+.account { flex: 1 1 0px; min-height: 0; padding: 0 1rem calc(1rem + env(safe-area-inset-bottom)); overflow-y: auto; overflow-wrap: anywhere; }
 .account h2:focus { outline: none; }
 .account a { color: inherit; }
 .account .actions { margin: 0; }
@@ -220,34 +260,91 @@ button:disabled { opacity: 0.6; cursor: progress; }
 /* Marcadores: amarillo los del catálogo, blanco los propios, hueco los desaparecidos.
    La zona pulsable (32 px) es mayor que el círculo. */
 .pin { display: grid; place-items: center; }
-.pin span {
+.pin .dot {
   width: 18px;
   height: 18px;
   border-radius: 50%;
   border: 2px solid var(--ink);
   background: var(--pin);
-  transition: transform 160ms ease-out;
+  transition: transform 280ms var(--ease);
 }
 .pin-curated { --pin: var(--curb); }
 .pin-user { --pin: #fff; }
-.pin-gone span { background: var(--ink); border: 3px solid var(--pin); }
+.pin-gone .dot { background: var(--ink); border: 3px solid var(--pin); }
 .pin-draft { --pin: var(--curb); cursor: grab; }
-.pin-draft span { box-shadow: 0 0 0 4px var(--ink), 0 0 0 7px var(--curb); }
-.pin:hover span, .pin:focus-visible span { transform: scale(1.2); }
-.pin-selected span, .pin-selected:hover span { transform: scale(1.5); }
+.pin-draft .dot { box-shadow: 0 0 0 4px var(--ink), 0 0 0 7px var(--curb); }
+.pin:hover .dot, .pin:focus-visible .dot { transform: scale(1.2); }
+.pin-selected .dot, .pin-selected:hover .dot { transform: scale(1.5); }
+
+/* El spot más cercano al centro crece hasta ser una pegatina, pegada algo torcida. */
+.sticker {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 0.35rem);
+  display: block;
+  width: 9.5rem;
+  padding: 0.3rem;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 2px 10px rgb(28 34 35 / 0.4);
+  translate: -50% 0;
+  rotate: -2.5deg;
+  scale: 0.1;
+  opacity: 0;
+  transform-origin: 50% 100%;
+  transition: scale 260ms var(--ease), opacity 180ms, rotate 260ms var(--ease), visibility 180ms;
+  pointer-events: none;
+}
+.sticker.shown { scale: 1; opacity: 1; pointer-events: auto; transition-duration: 420ms, 180ms, 260ms; }
+@starting-style { .sticker.shown { scale: 0.1; opacity: 0; } }
+.pin:hover .sticker, .pin:focus-visible .sticker { rotate: 0deg; }
+.sticker .spot-image { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 3px; }
+.sticker-name {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0.4rem 0.2rem 0.15rem;
+  font: 400 0.95rem/1.15 'Dela Gothic One', 'Arial Black', sans-serif;
+  text-align: center;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Imagen provisional: los obstáculos del spot sobre el color de su tipo */
+.spot-image-plaza { --ply: var(--ply-plaza); }
+.spot-image-street { --ply: var(--ply-street); }
+.spot-image-skatepark { --ply: var(--ply-skatepark); }
+.spot-image-bowl { --ply: var(--ply-bowl); }
+.spot-image-diy { --ply: var(--ply-diy); }
+.spot-image .backdrop { fill: var(--ply); }
+.spot-image .ground { fill: var(--ink); fill-opacity: 0.42; }
+.spot-image .joint { fill: none; stroke: var(--ply); stroke-opacity: 0.55; }
+.spot-image .solid, .spot-image .wheel { fill: var(--paper); }
+.spot-image .edge { fill: var(--curb); }
+.spot-image .bar, .spot-image .flight, .spot-image .deck { fill: none; stroke: var(--curb); stroke-width: 2.6; stroke-linecap: round; }
+.spot-image .bar { stroke: var(--paper); stroke-width: 3.5; }
+.spot-image .flight { stroke-dasharray: 1 4.5; }
 
 @media (min-width: 768px) {
-  .app { flex-direction: row-reverse; }
-  .panel { width: 22rem; max-height: none; }
+  .stage { left: 23rem; bottom: 0; }
+  .panel, .panel.open { inset: 0 auto 0 0; width: 23rem; min-height: 0; max-height: none; box-shadow: none; }
   .panel > header { padding: 1.25rem 1rem 1rem; }
   h1 { font-size: 1.45rem; }
-  .panel:not(.open) .spot-list { display: flex; }
-  .panel:not(.open) > .empty { display: block; }
   .toggle { display: none; }
   .add { margin-top: 1rem; }
   .card { right: auto; width: 23rem; bottom: 1.75rem; left: 1.5rem; }
+  .card-image .spot-image { height: clamp(6rem, 24dvh, 13rem); }
+  .sticker { width: 13rem; padding: 0.4rem; }
+  .sticker-name { font-size: 1.2rem; }
+}
+
+/* Móvil apaisado: no hay alto para la imagen de la ficha. */
+@media (max-height: 480px) {
+  .card-image { display: none; }
+  .card h2 { padding-right: 2.75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
+  *, ::before, ::after { transition: none !important; animation: none !important; }
 }

@@ -12,6 +12,7 @@ import SpotForm from './components/SpotForm'
 import SpotList from './components/SpotList'
 import SpotMap from './components/SpotMap'
 import ThemeToggle from './components/ThemeToggle'
+import { useLeaving } from './motion'
 import { createCatalogue } from './spots/catalogue'
 import { START_CENTER } from './spots/curated'
 import { filterSpots, sortByDistance } from './spots/logic'
@@ -87,6 +88,10 @@ export default function App({ repository = localRepository, accounts = accountSe
   const accountOpen = mode.kind === 'account' || (!placing && accountState.account.kind === 'unfinished')
   const visible = filterSpots(spots, filters)
   const selected = visible.find((spot) => spot.id === selectedId)
+  const { shown, leaving } = useLeaving(
+    placing ? undefined : selected,
+    (last) => !placing && visible.some((spot) => spot.id === last.id),
+  )
   const onlyHere = signedIn && loaded.settled ? spots.filter((s) => s.source === 'user' && !s.inAccount) : []
   // Un enlace a un spot privado no se puede dar por roto hasta saber si hay cuenta y qué contiene.
   const ready = loaded.settled && accountState.account.kind !== 'loading'
@@ -211,19 +216,21 @@ export default function App({ repository = localRepository, accounts = accountSe
             </button>
           </div>
         )}
-        {!placing && selected && (
+        {shown && (
           <SpotCard
-            key={selected.id}
+            key={shown.id}
             ref={card}
-            spot={selected}
+            spot={shown}
+            leaving={leaving}
             signedIn={signedIn}
             onClose={() => select(null)}
-            onShare={() => share(selected)}
+            onShare={() => share(shown)}
             onEdit={() => {
-              const { id: _id, source: _source, createdAt: _createdAt, inAccount: _inAccount, ...initial } = selected
-              setMode({ kind: 'form', initial, position: { lat: initial.lat, lng: initial.lng }, editing: selected })
+              const { name, city, country, lat, lng, type, status, description, obstacles } = shown
+              const initial = { name, city, country, lat, lng, type, status, description, obstacles }
+              setMode({ kind: 'form', initial, position: { lat, lng }, editing: shown })
             }}
-            onDelete={() => void removeSelected(selected.id)}
+            onDelete={() => void removeSelected(shown.id)}
           />
         )}
       </main>

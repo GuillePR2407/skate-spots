@@ -1,6 +1,9 @@
+import { useRef } from 'react'
+import { useSlidingRows } from '../motion'
 import { distanceBetween, formatDistance, storageLabel } from '../spots/logic'
 import { OBSTACLE_LABELS, TYPE_LABELS } from '../spots/types'
 import type { Coordinates, Spot, SpotFilters, SpotType } from '../spots/types'
+import SpotImage from './SpotImage'
 
 interface Props {
   spots: Spot[]
@@ -19,6 +22,8 @@ const TYPES: [SpotFilters['type'], string][] = [
 
 export default function SpotList(props: Props) {
   const { spots, center, filters, selectedId, signedIn = false, onFiltersChange, onSelect } = props
+  const rows = useRef<HTMLUListElement>(null)
+  useSlidingRows(rows, spots.map(({ id }) => id).join())
   return (
     <div className="spot-list">
       <input
@@ -64,21 +69,22 @@ export default function SpotList(props: Props) {
       {spots.length === 0 ? (
         <p className="empty">No spots match your search</p>
       ) : (
-        <ul className="rows">
+        <ul className="rows" ref={rows}>
           {spots.map((spot) => {
             const storage = storageLabel(spot, signedIn)
             return (
-              <li key={spot.id}>
+              <li key={spot.id} data-id={spot.id}>
                 <button
                   type="button"
                   className="row"
                   aria-current={spot.id === selectedId || undefined}
                   onClick={() => onSelect(spot.id)}
                 >
-                  <span>
-                    <span className="row-name">{spot.name}</span>
-                    {storage && <span className="row-storage"> {storage}</span>}
-                  </span>
+                  <SpotImage spot={spot} />
+                  <span className="row-text">
+                    <span className="row-name">{spot.name}</span>{' '}
+                    <span className="row-kind">{storage ?? TYPE_LABELS[spot.type]}</span>
+                  </span>{' '}
                   <span className="row-place">{formatDistance(distanceBetween(center, spot))}</span>
                 </button>
               </li>
