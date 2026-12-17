@@ -1,6 +1,7 @@
 import postgres from 'postgres'
 import { createAccountStore } from './accountStore'
 import { createApp } from './app'
+import { createProposalStore } from './proposalStore'
 import { createSessionReader } from './session'
 import type { ReadSession } from './session'
 import { createSpotStore } from './spotStore'
@@ -45,6 +46,7 @@ const app = createApp<Env>(
   (env) => ({
     readSession: sessionReader(env.SUPABASE_URL),
     store: createAccountStore(connect(env.HYPERDRIVE_ACCOUNTS)),
+    proposals: createProposalStore(connect(env.HYPERDRIVE_ACCOUNTS)),
   }),
 )
 

@@ -37,5 +37,5 @@ on conflict (id) do update set
   description = excluded.description,
   obstacles = excluded.obstacles,
   updated_at = now();
-delete from public.spots where id <> all (array['macba', 'universitat', 'sants', 'espanya-industrial', 'paral-lel', 'auditori', 'arc-de-triomf', 'ciutadella', 'barceloneta-bank', 'odissea', 'hotel-w', 'barceloneta-seafront', 'picnic-diy', 'mar-bella', 'forum-skatepark', 'forum-plaza', 'forum-waves', 'les-corts', 'via-favencia', 'baro-de-viver', 'la-marina', 'agora', 'can-zam', 'cornella', 'el-prat']::text[]);
+delete from public.spots where origin = 'curated' and id <> all (array['macba', 'universitat', 'sants', 'espanya-industrial', 'paral-lel', 'auditori', 'arc-de-triomf', 'ciutadella', 'barceloneta-bank', 'odissea', 'hotel-w', 'barceloneta-seafront', 'picnic-diy', 'mar-bella', 'forum-skatepark', 'forum-plaza', 'forum-waves', 'les-corts', 'via-favencia', 'baro-de-viver', 'la-marina', 'agora', 'can-zam', 'cornella', 'el-prat']::text[]);
 commit;

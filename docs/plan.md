@@ -43,7 +43,8 @@ Es un proyecto de portfolio y aprendizaje full-stack, hecho por una sola persona
 - **Retirar spots:** siempre si es propiedad privada, si hay un riesgo claro o si lo pide el dueño
   del lugar. Si es porque "se va a quemar", decide el administrador. Los DIY necesitan el visto
   bueno de quien los cuida (Picnic DIY ya es público en guías).
-- **Crecimiento:** ciudad a ciudad, y solo con alguien local que revise. Los skateparks se pueden
+- **Crecimiento:** el catálogo propio crece ciudad a ciudad, y solo con alguien local que revise. La gente
+  puede proponer spots de cualquier lugar (cambio del 2026-12-17). Los skateparks se pueden
   importar de OpenStreetMap respetando su licencia. No se copian datos ni fotos de FindSkateSpots.
 - **Idioma:** inglés ahora; español y catalán cuando haya locales aportando.
 

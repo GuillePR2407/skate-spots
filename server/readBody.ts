@@ -1,0 +1,31 @@
+import { isSpot, validateDraft } from '../src/spots/logic'
+import { MAX_NOTE, REJECTION_REASONS } from '../src/spots/types'
+import type { RejectionReason, SpotDraft } from '../src/spots/types'
+
+export interface Rejection {
+  reason: RejectionReason
+  note: string
+}
+
+/** PostgreSQL no admite el carácter nulo en los textos. */
+const hasNull = (text: string) => text.includes('\0')
+
+/** Copia solo los campos que puede elegir quien guarda. */
+export function readDraft(body: unknown): SpotDraft | null {
+  const value: unknown = typeof body === 'object' && body !== null ? { ...body, id: '', source: 'user' } : null
+  if (!isSpot(value)) return null
+  const { name, city, country, lat, lng, type, status, description, obstacles } = value
+  const result = validateDraft({
+    name, city, country, lat, lng, type, status, description, obstacles: [...new Set(obstacles)],
+  })
+  if (!result.ok) return null
+  const { draft } = result
+  return [draft.name, draft.city, draft.country, draft.description].some(hasNull) ? null : draft
+}
+
+export function readRejection(body: unknown): Rejection | null {
+  const { reason, note = '' } = (body ?? {}) as { reason?: unknown; note?: unknown }
+  if (typeof reason !== 'string' || !Object.hasOwn(REJECTION_REASONS, reason) || typeof note !== 'string') return null
+  const text = note.trim()
+  return text.length > MAX_NOTE || hasNull(text) ? null : { reason: reason as RejectionReason, note: text }
+}

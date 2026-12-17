@@ -1,57 +1,24 @@
 import { Hono } from 'hono'
-import { bodyLimit } from 'hono/body-limit'
-import { isSpot, validateDraft } from '../src/spots/logic'
-import type { SpotDraft } from '../src/spots/types'
-import type { AccountStore } from './accountStore'
+import { UNAUTHENTICATED, limitBody, requireSession } from './auth'
+import type { Accounts, SessionEnv } from './auth'
 import { failure } from './failure'
-import type { ReadSession } from './session'
+import { readDraft } from './readBody'
 import { isUuid } from './uuid'
 
-export interface Accounts {
-  readSession: ReadSession
-  store: AccountStore
-}
-
-const MAX_BODY = 32 * 1024
-
-const UNAUTHENTICATED = failure('unauthenticated', 'Sign in to continue')
 const ACCOUNT_REQUIRED = failure('account_required', 'Finish creating your account first')
 const BAD_ID = failure('invalid_request', 'The spot id must be a UUID')
-
-/** Copia solo los campos que puede elegir quien guarda. */
-function readDraft(body: unknown): SpotDraft | null {
-  const value: unknown = typeof body === 'object' && body !== null ? { ...body, id: '', source: 'user' } : null
-  if (!isSpot(value)) return null
-  const { name, city, country, lat, lng, type, status, description, obstacles } = value
-  const result = validateDraft({
-    name, city, country, lat, lng, type, status, description, obstacles: [...new Set(obstacles)],
-  })
-  if (!result.ok) return null
-  const { draft } = result
-  // PostgreSQL no admite el carácter nulo en los textos.
-  return [draft.name, draft.city, draft.country, draft.description].some((text) => text.includes('\0')) ? null : draft
-}
+const NOT_FOUND = failure('not_found', 'Spot not found')
 
 export function createAccountRoutes<Bindings extends object>(getAccounts: (env: Bindings) => Accounts) {
-  const app = new Hono<{ Bindings: Bindings; Variables: { user: string; store: AccountStore } }>()
+  const app = new Hono<SessionEnv<Bindings>>()
 
-  app.use(async (c, next) => {
-    const token = /^Bearer (\S+)$/i.exec(c.req.header('Authorization') ?? '')?.[1]
-    if (!token) return c.json(UNAUTHENTICATED, 401)
-    const { readSession, store } = getAccounts(c.env)
-    const user = await readSession(token)
-    if (!user) return c.json(UNAUTHENTICATED, 401)
-    c.set('user', user)
-    c.set('store', store)
-    await next()
-  })
-  app.use(
-    bodyLimit({ maxSize: MAX_BODY, onError: (c) => c.json(failure('invalid_request', 'The request is too large'), 413) }),
-  )
+  app.use(requireSession(getAccounts))
+  app.use(limitBody)
 
   app.get('/', async (c) => {
     const user = c.get('user')
-    return c.json({ account: (await c.get('store').exists(user)) ? { id: user } : null })
+    const account = await c.get('store').find(user)
+    return c.json({ account: account && { id: user, ...account } })
   })
 
   app.post('/', async (c) => {
@@ -80,6 +47,7 @@ export function createAccountRoutes<Bindings extends object>(getAccounts: (env: 
     const spot = await c.get('store').save(c.get('user'), id, draft)
     if (spot === null) return c.json(ACCOUNT_REQUIRED, 403)
     if (spot === 'limit') return c.json(failure('limit_reached', "You've reached the maximum number of spots"), 409)
+    if (spot === 'locked') return c.json(failure('locked', "A spot can't be edited while in review or once on the public map"), 409)
     return c.json({ spot })
   })
 
@@ -87,7 +55,33 @@ export function createAccountRoutes<Bindings extends object>(getAccounts: (env: 
     const id = c.req.param('id')
     if (!isUuid(id)) return c.json(BAD_ID, 400)
     const removed = await c.get('store').removeSpot(c.get('user'), id)
-    return removed ? c.body(null, 204) : c.json(failure('not_found', 'Spot not found'), 404)
+    return removed ? c.body(null, 204) : c.json(NOT_FOUND, 404)
+  })
+
+  app.post('/spots/:id/proposal', async (c) => {
+    const id = c.req.param('id')
+    if (!isUuid(id)) return c.json(BAD_ID, 400)
+    const body = (await c.req.json().catch(() => null)) as { confirmed?: unknown } | null
+    if (body?.confirmed !== true) return c.json(failure('invalid_request', "Confirm that it's a public place"), 400)
+    switch (await c.get('proposals').submit(c.get('user'), id)) {
+      case 'pending':
+        return c.json({ proposal: { state: 'pending' } })
+      case 'missing':
+        return c.json(NOT_FOUND, 404)
+      case 'incomplete':
+        return c.json(failure('incomplete', 'Add the city, country and description, and check that the spot still exists'), 400)
+      case 'limit':
+        return c.json(failure('limit_reached', 'You have too many suggestions in review'), 409)
+      case 'approved':
+        return c.json(failure('locked', 'This spot is already on the public map'), 409)
+    }
+  })
+
+  app.delete('/spots/:id/proposal', async (c) => {
+    const id = c.req.param('id')
+    if (!isUuid(id)) return c.json(BAD_ID, 400)
+    const withdrawn = await c.get('proposals').withdraw(c.get('user'), id)
+    return withdrawn ? c.body(null, 204) : c.json(failure('already_resolved', "This spot isn't in review"), 409)
   })
 
   return app

@@ -3,7 +3,7 @@ import type { Spot } from '../src/spots/types.ts'
 const text = (value: string) => `'${value.replaceAll("'", "''")}'`
 const list = (values: readonly string[]) => `array[${values.map(text).join(', ')}]::text[]`
 
-/** SQL que deja la tabla igual que el catálogo del código. Se puede ejecutar las veces que haga falta. */
+/** SQL que deja los spots propios igual que en el código, sin tocar los propuestos por la gente. Se puede ejecutar las veces que haga falta. */
 export function buildSeed(spots: readonly Spot[]): string {
   const rows = spots.map(
     (s) =>
@@ -17,7 +17,7 @@ ${rows.join(',\n')}
 on conflict (id) do update set
 ${columns.map((c) => `  ${c} = excluded.${c}`).join(',\n')},
   updated_at = now();
-delete from public.spots where id <> all (${list(spots.map((s) => s.id))});
+delete from public.spots where origin = 'curated' and id <> all (${list(spots.map((s) => s.id))});
 commit;
 `
 }

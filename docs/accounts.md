@@ -1,20 +1,35 @@
-# Cuentas y spots privados
+# Cuentas, spots privados y propuestas
 
-El diseño está en
-[superpowers/specs/2026-12-16-accounts-design.md](superpowers/specs/2026-12-16-accounts-design.md).
+Diseños: [cuentas y spots privados](superpowers/specs/2026-12-16-accounts-design.md) y
+[proponer y aprobar](superpowers/specs/2026-12-17-proposals-design.md).
 
 Todas las rutas exigen la cabecera `Authorization: Bearer <sesión de Supabase>` y nunca se guardan en caché.
 
 | Ruta | Qué hace |
 |---|---|
-| `GET /api/me` | `{ "account": { "id" } }`, o `null` si falta crearla |
+| `GET /api/me` | `{ "account": { "id", "admin" } }`, o `null` si falta crearla |
 | `POST /api/me` | Crea la cuenta. Exige `{ "over16": true }` |
 | `DELETE /api/me` | Borra la cuenta, sus spots y el usuario de Supabase |
-| `GET /api/me/spots` | Los spots propios |
+| `GET /api/me/spots` | Los spots propios, con el estado de su propuesta (`proposal`) si la tienen |
 | `PUT /api/me/spots/:id` | Crea o reemplaza un spot propio. El identificador es un UUID que elige el cliente |
-| `DELETE /api/me/spots/:id` | Lo borra, o 404 |
+| `DELETE /api/me/spots/:id` | Lo borra, o 404. Si estaba en revisión, también retira la propuesta |
+| `POST /api/me/spots/:id/proposal` | Lo propone para el mapa público. Exige `{ "confirmed": true }` |
+| `DELETE /api/me/spots/:id/proposal` | Retira la propuesta, si sigue en revisión |
 
-Errores propios: `unauthenticated` (401), `account_required` (403) y `limit_reached` (409, 500 spots).
+Errores propios: `unauthenticated` (401), `account_required` (403), `incomplete` (400, faltan datos para
+proponerlo), `limit_reached` (409, 500 spots o 10 propuestas en revisión), `locked` (409, está en revisión o
+ya publicado) y `already_resolved` (409).
+
+Estas son solo para administradores. A cualquier otra cuenta le responden 404:
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /api/admin/proposals` | Las propuestas en revisión, de la más antigua a la más nueva |
+| `POST /api/admin/proposals/:id/approve` | Publica el spot con los datos recibidos y devuelve su `id` público |
+| `POST /api/admin/proposals/:id/reject` | La rechaza: `{ "reason", "note" }`. La nota es opcional |
+| `POST /api/admin/spots/:id/retire` | Retira del mapa un spot propuesto, también con `reason` |
+
+Los motivos están en `REJECTION_REASONS`, en `src/spots/types.ts`.
 
 ## Configurar las cuentas (una sola vez)
 
@@ -60,6 +75,22 @@ Hasta terminar los pasos 1 a 3, estas rutas responden 503 y la web sigue funcion
 7. **Clave pública.** Copia la "Publishable key" de Supabase (empieza por `sb_publishable_`) en
    `src/account/config.ts`. No es secreta: solo identifica la aplicación. La que empieza por
    `sb_secret_` sí lo es y no se usa.
+
+## Activar las propuestas (una sola vez)
+
+1. **Crear la tabla.** En Supabase, abre "SQL Editor" y ejecuta `server/migrations/0003_proposals.sql`. Hay que
+   hacerlo antes de publicar el código que la usa: sin ella, las cuentas responden 503. La versión anterior
+   del código funciona igual con la migración ya hecha.
+2. **Nombrar administrador.** Con la cuenta ya creada en la web, ejecuta esto con su email. Debe devolver una fila:
+
+       update private.accounts set is_admin = true
+       where id = (select id from auth.users where email = 'EMAIL-DE-LA-CUENTA')
+       returning id, is_admin;
+
+   Para quitar el permiso, lo mismo con `false`. Al borrar la cuenta y crearla de nuevo, hay que repetirlo.
+
+Las versiones de prueba usan la misma base de datos: un spot aprobado desde una de ellas aparece en la web
+publicada hasta que se retire.
 
 ## En la web
 

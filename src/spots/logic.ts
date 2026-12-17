@@ -93,3 +93,9 @@ export function storageLabel({ source, inAccount }: Spot, signedIn: boolean): st
   if (source === 'curated' || !signedIn) return null
   return inAccount ? 'Private' : 'Only in this browser'
 }
+
+/** Lo que le falta a un spot para proponerlo en el mapa público. Uno desaparecido no se puede proponer. */
+export function missingForProposal(spot: SpotDraft): ('name' | 'city' | 'country' | 'description' | 'status')[] {
+  const texts = (['name', 'city', 'country', 'description'] as const).filter((key) => !spot[key].trim())
+  return spot.status === 'gone' ? [...texts, 'status'] : texts
+}
