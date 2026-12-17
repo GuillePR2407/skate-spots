@@ -16,13 +16,18 @@ describe('filterSpots', () => {
   test.each(['MACBA', ' macba '])('ignora mayúsculas y espacios: "%s"', (q) =>
     expect(filterSpots(all, filters({ query: q }))).toEqual([macba]))
   test('combina texto y tipo', () => {
-    expect(filterSpots(all, filters({ query: 'a', type: 'skatepark' }))).toEqual([malaga])
-    expect(filterSpots(all, filters({ query: 'macba', type: 'skatepark' }))).toEqual([])
+    expect(filterSpots(all, filters({ query: 'a', types: ['skatepark'] }))).toEqual([malaga])
+    expect(filterSpots(all, filters({ query: 'macba', types: ['skatepark'] }))).toEqual([])
   })
   test('sin filtros devuelve todo', () => expect(filterSpots(all, NO_FILTERS)).toEqual(all))
-  test('filtra por obstáculo', () => {
-    expect(filterSpots(all, filters({ obstacle: 'stairs' }))).toEqual([macba])
-    expect(filterSpots(all, filters({ obstacle: 'bowl' }))).toEqual([])
+  test('con varios tipos vale cualquiera', () => {
+    expect(filterSpots(all, filters({ types: ['plaza', 'skatepark'] }))).toEqual(all)
+    expect(filterSpots(all, filters({ types: ['plaza', 'diy'] }))).toEqual([macba])
+  })
+  test('con varios obstáculos hacen falta todos', () => {
+    expect(filterSpots(all, filters({ obstacles: ['stairs'] }))).toEqual([macba])
+    expect(filterSpots(all, filters({ obstacles: ['stairs', 'ledge'] }))).toEqual([macba])
+    expect(filterSpots(all, filters({ obstacles: ['stairs', 'bowl'] }))).toEqual([])
   })
 })
 

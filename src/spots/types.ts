@@ -30,11 +30,13 @@ export type Obstacle = keyof typeof OBSTACLE_LABELS
 
 export interface SpotFilters {
   query: string
-  type: SpotType | 'all'
-  obstacle: Obstacle | 'all'
+  /** Vale cualquiera de los elegidos. Vacío, todos. */
+  types: SpotType[]
+  /** El spot tiene que tenerlos todos. */
+  obstacles: Obstacle[]
 }
 
-export const NO_FILTERS: SpotFilters = { query: '', type: 'all', obstacle: 'all' }
+export const NO_FILTERS: SpotFilters = { query: '', types: [], obstacles: [] }
 
 /** Máximo de caracteres que admite el servidor. */
 export const TEXT_LIMITS = { name: 100, city: 100, country: 100, description: 2000 } as const

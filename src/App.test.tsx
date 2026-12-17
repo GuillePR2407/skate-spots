@@ -104,7 +104,7 @@ test('se puede cambiar entre modo claro y oscuro', async () => {
 
 test('filtrar por obstáculo afecta al mapa', async () => {
   await start(createLocalRepository(localStorage, async () => [macba, { ...southbank, obstacles: ['bank'] }]))
-  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Obstacle' }), 'Bank')
+  await click('Bank')
   expect(onMap()).toEqual(['Southbank'])
 })
 
@@ -137,7 +137,7 @@ test('la ficha se abre y se cierra si el filtro excluye el spot', async () => {
   expect(card('MACBA')).toBeInTheDocument()
   await click('Street')
   expect(card('MACBA')).not.toBeInTheDocument()
-  await click('All')
+  await click('Clear filters')
   expect(card('MACBA')).not.toBeInTheDocument()
 })
 

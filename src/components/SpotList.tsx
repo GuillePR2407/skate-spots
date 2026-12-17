@@ -1,9 +1,9 @@
-import { useRef } from 'react'
+import { useId, useRef } from 'react'
 import { useSlidingRows } from '../motion'
 import { shapeStyle } from '../shapes'
 import { distanceBetween, formatDistance, storageLabel } from '../spots/logic'
-import { OBSTACLE_LABELS, TYPE_LABELS } from '../spots/types'
-import type { Coordinates, Spot, SpotFilters, SpotType } from '../spots/types'
+import { NO_FILTERS, OBSTACLE_LABELS, TYPE_LABELS } from '../spots/types'
+import type { Coordinates, Spot, SpotFilters } from '../spots/types'
 import Icon from './Icon'
 import SpotImage from './SpotImage'
 
@@ -17,17 +17,43 @@ interface Props {
   onSelect(id: string): void
 }
 
-const TYPES: [SpotFilters['type'], string][] = [
-  ['all', 'All'],
-  ...(Object.entries(TYPE_LABELS) as [SpotType, string][]),
-]
+/** Opciones que se pueden marcar a la vez. */
+function FilterGroup<T extends string>({ label, options, chosen, onChange }: {
+  label: string
+  options: Record<T, string>
+  chosen: T[]
+  onChange(chosen: T[]): void
+}) {
+  const id = useId()
+  return (
+    <div className="filters" role="group" aria-labelledby={id}>
+      <span id={id}>{label}</span>
+      {(Object.entries(options) as [T, string][]).map(([value, name]) => {
+        const pressed = chosen.includes(value)
+        return (
+          <button
+            key={value}
+            type="button"
+            className="filter"
+            aria-pressed={pressed}
+            onClick={() => onChange(pressed ? chosen.filter((item) => item !== value) : [...chosen, value])}
+          >
+            {name}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
 
 export default function SpotList(props: Props) {
   const { spots, center, filters, selectedId, signedIn = false, onFiltersChange, onSelect } = props
   const rows = useRef<HTMLUListElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const filtered = filters.types.length + filters.obstacles.length > 0
   useSlidingRows(rows, spots.map(({ id }) => id).join())
   return (
-    <div className="spot-list">
+    <div className="spot-list" ref={list}>
       <div className="search">
         <Icon name="search" />
         <input
@@ -38,38 +64,36 @@ export default function SpotList(props: Props) {
           onChange={(event) => onFiltersChange({ ...filters, query: event.target.value })}
         />
       </div>
-      <div className="filters" role="group" aria-label="Filter by type">
-        {TYPES.map(([value, label]) => (
+      <FilterGroup
+        label="Type"
+        options={TYPE_LABELS}
+        chosen={filters.types}
+        onChange={(types) => onFiltersChange({ ...filters, types })}
+      />
+      <FilterGroup
+        label="Obstacles"
+        options={OBSTACLE_LABELS}
+        chosen={filters.obstacles}
+        onChange={(obstacles) => onFiltersChange({ ...filters, obstacles })}
+      />
+      <div className="summary">
+        <p role="status">
+          {`${spots.length} ${spots.length === 1 ? 'spot' : 'spots'} · distance from map center`}
+        </p>
+        {filtered && (
           <button
-            key={value}
             type="button"
-            className="filter"
-            aria-pressed={filters.type === value}
-            onClick={() => onFiltersChange({ ...filters, type: value })}
+            className="clear"
+            onClick={() => {
+              onFiltersChange({ ...NO_FILTERS, query: filters.query })
+              // Este botón desaparece: sin esto, quien usa el teclado perdería su sitio.
+              list.current?.querySelector<HTMLElement>('.filter')?.focus({ preventScroll: true })
+            }}
           >
-            {label}
+            Clear filters
           </button>
-        ))}
+        )}
       </div>
-      <label className="obstacle-filter">
-        Obstacle
-        <select
-          value={filters.obstacle}
-          onChange={(event) =>
-            onFiltersChange({ ...filters, obstacle: event.target.value as SpotFilters['obstacle'] })
-          }
-        >
-          <option value="all">Any</option>
-          {Object.entries(OBSTACLE_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <p className="count" role="status">
-        {`${spots.length} ${spots.length === 1 ? 'spot' : 'spots'} · distance from map center`}
-      </p>
       {spots.length === 0 ? (
         <p className="empty">No spots match your search</p>
       ) : (

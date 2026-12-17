@@ -176,7 +176,8 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .dock .add:active { border-radius: 1.75rem; }
 
 /* Lista */
-.spot-list { display: flex; flex-direction: column; min-height: 0; flex: 1 1 0px; transition: opacity var(--effects), visibility var(--effects); }
+/* El buscador y los filtros se desplazan con la lista, para que quepan más spots. */
+.spot-list { flex: 1 1 0px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; transition: opacity var(--effects), visibility var(--effects); }
 .search { position: relative; flex: none; margin: 0.25rem 1rem 0; }
 .search .icon { position: absolute; top: 1rem; left: 1rem; color: var(--muted); pointer-events: none; }
 .search input {
@@ -190,15 +191,18 @@ button:disabled { opacity: 0.6; cursor: progress; }
 }
 .search input:focus { border-radius: var(--corner-l); }
 .search input::placeholder { color: var(--muted); opacity: 1; }
-.filters { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.75rem 1rem; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.75rem 1rem 0; }
+.filters > span { margin-right: 0.25rem; color: var(--muted); }
 .filter { min-height: 2.5rem; padding: 0.25rem 0.9rem; border-radius: 1.25rem; font-weight: 500; transition: border-radius var(--spring-fast), background-color var(--effects), color var(--effects), font-weight var(--effects); }
 .filter[aria-pressed='true'] { border-radius: var(--corner-m); background: var(--secondary); color: var(--on-secondary); font-weight: 700; }
-.obstacle-filter { display: flex; align-items: center; gap: 0.75rem; padding: 0 1rem 0.75rem; }
-.obstacle-filter select { flex: 1; min-height: 2.75rem; padding: 0.25rem 0.75rem; border: 0; border-radius: var(--corner-m); background: var(--container-high); }
-.count { padding: 0 1rem 0.5rem; color: var(--muted); }
+/* Con el alto del botón reservado: al aparecer no mueve la lista. */
+.summary { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 2.5rem; margin: 0.5rem 1rem; color: var(--muted); line-height: 1.25; }
+.clear { flex: none; min-height: 2.5rem; padding: 0.25rem 0.9rem; border-radius: 1.25rem; background: var(--secondary-container); color: var(--on-secondary-container); transition: opacity var(--effects), border-radius var(--spring-fast), background-color var(--effects); }
+.clear:hover { background: color-mix(in srgb, var(--secondary-container) 88%, var(--on-secondary-container)); }
+@starting-style { .clear { opacity: 0; } }
 .empty { padding: 1rem; color: var(--muted); }
 /* Una sola pieza partida en segmentos: las esquinas grandes quedan por fuera. */
-.rows { overflow-y: auto; min-height: 0; padding: 0 1rem 1rem; }
+.rows { padding: 0 1rem 1rem; }
 .rows li { --top: var(--corner-xs); --bottom: var(--corner-xs); margin-bottom: 2px; }
 .rows li:first-child { --top: var(--corner-l-plus); }
 .rows li:last-child { --bottom: var(--corner-l-plus); }
@@ -308,11 +312,8 @@ button:disabled { opacity: 0.6; cursor: progress; }
   .panel.open .toggle { flex-grow: 0; padding-inline: 0; opacity: 0; visibility: hidden; }
   .panel:has(> .dock > button:only-child) { padding-top: 1.5rem; } /* Eligiendo el punto no hay tirador. */
   .panel:has(> .form, > .account) { padding-top: 1.25rem; }
-  /* El buscador y los filtros se desplazan con la lista, para que quepan más spots. */
-  .panel .spot-list { display: block; overflow-y: auto; overscroll-behavior: contain; }
-  .rows { overflow: visible; }
   /* En una sola fila, para que quepan más spots. Se desliza hacia un lado. */
-  .filters { flex: none; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .filter { flex: none; }
   .panel:not(.open) .spot-list { opacity: 0; visibility: hidden; }
   .panel:not(.open) > .empty { display: none; }

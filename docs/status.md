@@ -23,7 +23,7 @@ parte 2 de la fase 2b, proponer y aprobar spots.**
 ## Qué hace hoy
 
 - Mapa de Barcelona en inglés, con modo claro y oscuro, en escritorio y móvil.
-- Lista ordenada por distancia al centro del mapa, con búsqueda y filtros por tipo y obstáculo.
+- Lista ordenada por distancia al centro del mapa, con búsqueda y filtros por tipo (cualquiera de los elegidos) y obstáculo (todos los elegidos).
 - El spot más cercano al centro del mapa se ve en grande, con su imagen y su nombre, y cambia al mover el mapa.
 - Aún no hay fotos: `SpotImage` dibuja los obstáculos de cada spot sobre el color de su tipo.
 - El diseño sigue Material 3 Expressive con colores propios y sin librerías: todo está en `src/styles.css`. Cada tipo de spot
@@ -106,7 +106,7 @@ Diseño: [2026-12-17-proposals-design.md](superpowers/specs/2026-12-17-proposals
 ## Cómo comprobar que todo está bien
 
     npm ci
-    npm test            # 316 tests el 2026-12-17
+    npm test            # 319 tests el 2026-12-17
     npm run lint
     npm run typecheck
     npm run build
