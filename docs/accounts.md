@@ -64,6 +64,10 @@ Hasta terminar los pasos 1 a 3, estas rutas responden 503 y la web sigue funcion
 ## En la web
 
 - `src/account/` gestiona la sesión. La librería de Supabase solo se descarga al entrar o si ya hay sesión.
+- `accountRepository.ts` suma los spots de la cuenta a los del navegador. Los nuevos van a la cuenta; al
+  editar o borrar, cada spot se cambia donde está guardado.
+- Al importar, un spot se quita del navegador solo cuando el servidor confirma que lo ha guardado. Si algo
+  falla, el resto se queda en el navegador y se puede repetir.
 - El botón "Sign in" aparece en local y en las versiones de prueba, pero no en la web publicada
   (`HIDDEN_ON`, en `config.ts`).
 - `public/_headers` limita a qué servidores se conecta la web. Si se añade uno nuevo, hay que incluirlo.

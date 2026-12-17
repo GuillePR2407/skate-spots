@@ -1,4 +1,8 @@
 import type { AuthClient } from '@supabase/auth-js'
+import { isSpot } from '../spots/logic'
+import type { Spot } from '../spots/types'
+import { UserError } from '../userError'
+import type { AccountSpots } from './accountRepository'
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config'
 
 /** `unfinished`: ha entrado con Google, pero aún no ha declarado su edad. */
@@ -15,6 +19,7 @@ export interface AccountService {
   remove(): Promise<void>
   /** La sesión puede acabar sola o desde otra pestaña. */
   onSignedOut(listener: () => void): () => void
+  spots: AccountSpots
 }
 
 export type Auth = Pick<
@@ -24,6 +29,7 @@ export type Auth = Pick<
 
 export const SESSION_KEY = 'skate-spots:session'
 const SIGNED_OUT: Account = { kind: 'signed-out' }
+const TIMEOUT = 15_000
 const CALLBACK_PARAMS = ['code', 'error', 'error_code', 'error_description']
 
 /** Se descarga solo cuando hace falta: quien únicamente mira el mapa no la necesita. */
@@ -92,15 +98,33 @@ export function createAccountService(
   }
 
   /** Devuelve null si el servidor ya no acepta la sesión. */
-  async function callApi(token: string, method: string, body?: unknown) {
-    const response = await request('/api/me', {
+  async function callApi(token: string, method: string, path = '', body?: unknown) {
+    const response = await request(`/api/me${path}`, {
       method,
+      signal: AbortSignal.timeout(TIMEOUT),
       headers: { Authorization: `Bearer ${token}`, ...(body !== undefined && { 'Content-Type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
     if (response.status === 401) return null
+    return response
+  }
+
+  function check(response: Response) {
     if (!response.ok) throw new Error(`La API ha respondido ${response.status}`)
     return response
+  }
+
+  async function callSpots(method: string, path: string, body?: unknown) {
+    const session = await getSession()
+    const response = session && (await callApi(session.access_token, method, `/spots${path}`, body))
+    if (response) return response
+    await forgetSession()
+    throw new UserError('Your session has ended. Sign in again.')
+  }
+
+  function readSpot(value: unknown): Spot {
+    if (!isSpot(value) || value.source !== 'user') throw new Error('La API ha devuelto un spot no válido')
+    return value
   }
 
   /** Solo en este dispositivo. Funciona sin conexión, así que un aviso de Supabase no importa. */
@@ -111,12 +135,12 @@ export function createAccountService(
   async function run(method: 'GET' | 'POST'): Promise<Account> {
     const session = await getSession()
     if (!session) return SIGNED_OUT
-    const response = await callApi(session.access_token, method, method === 'POST' ? { over16: true } : undefined)
+    const response = await callApi(session.access_token, method, '', method === 'POST' ? { over16: true } : undefined)
     if (!response) {
       await forgetSession()
       return SIGNED_OUT
     }
-    const { account } = (await response.json()) as { account: object | null }
+    const { account } = (await check(response).json()) as { account: object | null }
     return { kind: account ? 'ready' : 'unfinished', email: session.user.email ?? '' }
   }
 
@@ -149,12 +173,29 @@ export function createAccountService(
     signOut: forgetSession,
     async remove() {
       const session = await getSession()
-      if (session) await callApi(session.access_token, 'DELETE')
+      const response = session && (await callApi(session.access_token, 'DELETE'))
+      if (response) check(response)
       await forgetSession()
     },
     onSignedOut(listener) {
       listeners.add(listener)
       return () => void listeners.delete(listener)
+    },
+    spots: {
+      async list() {
+        const { spots } = (await check(await callSpots('GET', '')).json()) as { spots: unknown[] }
+        return spots.map(readSpot)
+      },
+      async save(id, draft) {
+        const response = await callSpots('PUT', `/${id}`, draft)
+        if (response.status === 409) throw new UserError('Your account is full. Delete a spot to add another one.')
+        return readSpot(((await check(response).json()) as { spot: unknown }).spot)
+      },
+      async remove(id) {
+        const response = await callSpots('DELETE', `/${id}`)
+        // Ya se borró desde otro dispositivo.
+        if (response.status !== 404) check(response)
+      },
     },
   }
 }

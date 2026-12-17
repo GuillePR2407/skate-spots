@@ -109,6 +109,47 @@ test('si no se puede borrar, la sesión sigue abierta', async () => {
   expect(auth.signOut).not.toHaveBeenCalled()
 })
 
+const mine = { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', name: 'X', city: '', country: '', lat: 41, lng: 2, type: 'street', status: 'active', description: '', obstacles: [], source: 'user' } as const
+const draftOf = { ...mine, obstacles: [] }
+
+test('lee, guarda y borra spots de la cuenta', async () => {
+  const request = vi.fn<(url: string, init: RequestInit) => Promise<Response>>()
+  const { service } = setup({ request })
+  request.mockResolvedValueOnce(Response.json({ spots: [mine] }))
+  expect(await service.spots.list()).toEqual([mine])
+  request.mockResolvedValueOnce(Response.json({ spot: mine }))
+  expect(await service.spots.save(mine.id, draftOf)).toEqual(mine)
+  request.mockResolvedValueOnce(new Response(null, { status: 204 }))
+  await service.spots.remove(mine.id)
+  expect(request.mock.calls.map(([url, init]) => `${init.method} ${url}`)).toEqual([
+    'GET /api/me/spots', `PUT /api/me/spots/${mine.id}`, `DELETE /api/me/spots/${mine.id}`,
+  ])
+})
+
+test('borrar un spot que ya no existe no es un error', async () => {
+  const { service } = setup({ request: vi.fn(respond(null, 404)) })
+  await expect(service.spots.remove(mine.id)).resolves.toBeUndefined()
+})
+
+test('explica que la cuenta está llena', async () => {
+  const { service } = setup({ request: vi.fn(respond(null, 409)) })
+  await expect(service.spots.save(mine.id, draftOf)).rejects.toThrow('Your account is full')
+})
+
+test('no acepta spots dañados ni fallos del servidor', async () => {
+  const damaged = setup({ request: vi.fn(async () => Response.json({ spots: [{ ...mine, lat: 'x' }] })) })
+  await expect(damaged.service.spots.list()).rejects.toThrow()
+  const down = setup({ request: vi.fn(respond(null, 503)) })
+  await expect(down.service.spots.list()).rejects.toThrow('503')
+  expect(down.auth.signOut).not.toHaveBeenCalled()
+})
+
+test('si la sesión ya no vale al usar los spots, la cierra y lo explica', async () => {
+  const { auth, service } = setup({ request: vi.fn(respond(null, 401)) })
+  await expect(service.spots.list()).rejects.toThrow('Your session has ended')
+  expect(auth.signOut).toHaveBeenCalled()
+})
+
 test('avisa cuando la sesión acaba en otra pestaña', async () => {
   const { notify, service } = setup()
   const listener = vi.fn()

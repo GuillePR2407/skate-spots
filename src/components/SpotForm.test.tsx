@@ -47,6 +47,17 @@ test('avisa de que el spot solo se guarda en este navegador', () => {
   setup()
   expect(screen.getByText(/only saved in this browser/)).toBeInTheDocument()
 })
+test('avisa de los textos demasiado largos antes de enviar', async () => {
+  const { onSubmit } = setup()
+  await userEvent.type(name(), 'Bordillo')
+  const city = screen.getByRole('textbox', { name: 'City' })
+  await userEvent.click(city)
+  await userEvent.paste('a'.repeat(101))
+  await save()
+  expect(screen.getByText('City: Use 100 characters or fewer')).toBeInTheDocument()
+  expect(city).toBeInvalid()
+  expect(onSubmit).not.toHaveBeenCalled()
+})
 test('si falla el guardado, avisa y conserva lo escrito', async () => {
   setup(vi.fn(async () => { throw new Error('lleno') }))
   await userEvent.type(name(), 'Bordillo')

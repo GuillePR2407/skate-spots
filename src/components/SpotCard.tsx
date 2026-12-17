@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import type { Ref } from 'react'
+import { storageLabel } from '../spots/logic'
 import { OBSTACLE_LABELS, STATUS_LABELS, TYPE_LABELS } from '../spots/types'
 import type { Spot } from '../spots/types'
 
 interface Props {
   ref?: Ref<HTMLElement>
   spot: Spot
+  signedIn?: boolean
   onClose(): void
   onEdit(): void
   onDelete(): void
@@ -13,10 +15,11 @@ interface Props {
   onShare(): Promise<boolean>
 }
 
-export default function SpotCard({ ref, spot, onClose, onEdit, onDelete, onShare }: Props) {
+export default function SpotCard({ ref, spot, signedIn = false, onClose, onEdit, onDelete, onShare }: Props) {
   const [confirming, setConfirming] = useState(false)
   const [copied, setCopied] = useState(false)
   const directions = new URLSearchParams({ api: '1', destination: `${spot.lat},${spot.lng}` })
+  const storage = storageLabel(spot, signedIn)
   const place = [spot.city, spot.country].filter(Boolean).join(', ')
   return (
     <article ref={ref} className="card">
@@ -26,6 +29,7 @@ export default function SpotCard({ ref, spot, onClose, onEdit, onDelete, onShare
       <h2>{spot.name}</h2>
       {place && <p className="place">{place}</p>}
       <ul className="tags" aria-label="Type and status">
+        {storage && <li className="storage">{storage}</li>}
         <li>{TYPE_LABELS[spot.type]}</li>
         <li className={`status-${spot.status}`}>{STATUS_LABELS[spot.status]}</li>
       </ul>
@@ -46,7 +50,7 @@ export default function SpotCard({ ref, spot, onClose, onEdit, onDelete, onShare
         >
           Get directions
         </a>
-        {/* Los propios solo existen en este navegador: su enlace no le serviría a nadie más. */}
+        {/* Los propios son privados: su enlace no le serviría a nadie más. */}
         {spot.source === 'curated' && (
           <button type="button" onClick={() => void onShare().then(setCopied)}>
             {copied ? 'Link copied' : 'Share'}

@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import type { AccountState } from '../account/useAccount'
 
-export default function AccountPanel({ state, onClose }: { state: AccountState; onClose(): void }) {
+interface Props {
+  state: AccountState
+  onClose(): void
+  /** Lo que se puede hacer con los spots que siguen en el navegador. */
+  children?: ReactNode
+}
+
+export default function AccountPanel({ state, onClose, children }: Props) {
   const { account } = state
   const heading = useRef<HTMLHeadingElement>(null)
   const [busy, setBusy] = useState(false)
@@ -45,7 +53,7 @@ export default function AccountPanel({ state, onClose }: { state: AccountState; 
       )}
       {account.kind === 'signed-out' && (
         <>
-          <p>You don't need an account to use the map. With one, you can keep your own spots.</p>
+          <p>You don't need an account to use the map. With one, the spots you add are saved privately and you can see them on any device.</p>
           <button
             type="button"
             className="primary"
@@ -83,6 +91,7 @@ export default function AccountPanel({ state, onClose }: { state: AccountState; 
       {account.kind === 'ready' && (
         <>
           <p>Signed in as {account.email}.</p>
+          {children}
           {confirming ? (
             <div className="actions">
               <p>Delete your account and everything saved in it? This can't be undone.</p>

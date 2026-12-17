@@ -1,22 +1,46 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import App from './App'
 import type { Account, AccountService } from './account/service'
-import { createLocalRepository } from './spots/repository'
-import { macba } from './test-spots'
+import type { SpotMapProps } from './components/SpotMap'
+import { STORAGE_KEY, createLocalRepository } from './spots/repository'
+import type { Spot } from './spots/types'
+import { macba, mine } from './test-spots'
+import { UserError } from './userError'
 
-vi.mock('./components/SpotMap', () => ({ default: () => null }))
+vi.mock('./components/SpotMap', () => ({
+  default: ({ spots, picking, onPick }: SpotMapProps) => (
+    <div data-testid="map">
+      {spots.map((s) => <p key={s.id}>{s.name}</p>)}
+      {picking && <button onClick={() => onPick(41.38, 2.16)}>punto</button>}
+    </div>
+  ),
+}))
 
 const ready: Account = { kind: 'ready', email: 'ana@example.com' }
 const unfinished: Account = { ...ready, kind: 'unfinished' }
+const own: Spot = { ...mine, id: 'own', name: 'De mi cuenta' }
+const onMap = () => within(screen.getByTestId('map')).queryAllByText(/./, { selector: 'p' }).map((p) => p.textContent)
+const inBrowser = () => (JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]') as Spot[]).map((s) => s.name)
+const keepInBrowser = (...spots: Spot[]) => localStorage.setItem(STORAGE_KEY, JSON.stringify(spots))
 const repository = createLocalRepository(localStorage, async () => [macba])
 const click = (name: string) => userEvent.click(screen.getByRole('button', { name }))
 const heading = (name: string) => screen.findByRole('heading', { level: 2, name })
 
-async function start(initial: Account, changes: Partial<AccountService> = {}) {
+async function start(initial: Account, changes: Partial<Omit<AccountService, 'spots'>> = {}) {
   let end = () => {}
+  const saved = new Map<string, Spot>([[own.id, own]])
   const service = {
+    spots: {
+      list: vi.fn(async () => [...saved.values()]),
+      save: vi.fn<AccountService['spots']['save']>(async (id, draft) => {
+        const spot: Spot = { ...draft, id, source: 'user' }
+        saved.set(id, spot)
+        return spot
+      }),
+      remove: vi.fn(async (id: string) => void saved.delete(id)),
+    },
     resume: vi.fn(async () => initial),
     signIn: vi.fn(async () => {}),
     create: vi.fn(async () => ready),
@@ -27,7 +51,7 @@ async function start(initial: Account, changes: Partial<AccountService> = {}) {
   }
   render(<App repository={repository} accounts={service} />)
   await act(async () => {})
-  return { service, end: () => act(() => end()) }
+  return { service, saved, end: () => act(async () => end()) }
 }
 
 beforeEach(() => {
@@ -119,6 +143,124 @@ test('si la cuenta no responde, el mapa funciona y se puede reintentar', async (
 
 test('si la sesión acaba, vuelve a ofrecer entrar', async () => {
   const { end } = await start(ready)
-  end()
+  await end()
   expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+})
+
+test('con cuenta se ven sus spots, con una etiqueta que dice dónde están', async () => {
+  keepInBrowser({ ...mine, name: 'Del navegador' })
+  await start(ready)
+  expect(onMap()).toEqual(['MACBA', 'De mi cuenta', 'Del navegador'])
+  expect(screen.getByRole('button', { name: /De mi cuenta/ })).toHaveTextContent('Private')
+  expect(screen.getByRole('button', { name: /Del navegador/ })).toHaveTextContent('Only in this browser')
+  expect(screen.getByRole('button', { name: /MACBA/ })).not.toHaveTextContent(/Private|browser/)
+})
+
+test('un spot nuevo se guarda en la cuenta, y el formulario lo dice', async () => {
+  const { service } = await start(ready)
+  await click('Add spot')
+  await click('punto')
+  expect(screen.getByText(/saved in your account and only you can see it/)).toBeInTheDocument()
+  await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'Nuevo')
+  await click('Save')
+  expect(await heading('Nuevo')).toBeInTheDocument()
+  expect(service.spots.save).toHaveBeenCalledOnce()
+  expect(inBrowser()).toEqual([])
+})
+
+test('si la cuenta está llena, lo explica y conserva lo escrito', async () => {
+  const { service } = await start(ready)
+  service.spots.save.mockRejectedValue(new UserError('Your account is full.'))
+  await click('Add spot')
+  await click('punto')
+  await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'Nuevo')
+  await click('Save')
+  expect(await screen.findByRole('alert')).toHaveTextContent('Your account is full.')
+  expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Nuevo')
+})
+
+test('importar pasa los spots del navegador a la cuenta', async () => {
+  keepInBrowser(mine)
+  const { saved } = await start(ready)
+  expect(screen.getByText(/You have 1 spot saved only in this browser/)).toBeInTheDocument()
+  await click('Add it')
+  await waitFor(() => expect(screen.queryByText(/saved only in this browser/)).not.toBeInTheDocument())
+  expect(inBrowser()).toEqual([])
+  expect(saved.has(mine.id)).toBe(true)
+  expect(screen.getByRole('button', { name: /Mi bordillo/ })).toHaveTextContent('Private')
+})
+
+test('si la importación falla, avisa y los spots siguen en el navegador', async () => {
+  keepInBrowser(mine)
+  const { service } = await start(ready)
+  service.spots.save.mockRejectedValue(new TypeError('sin conexión'))
+  await click('Add it')
+  expect(await screen.findByRole('alert')).toHaveTextContent('Added 0 of 1. The rest are still in this browser.')
+  expect(inBrowser()).toEqual(['Mi bordillo'])
+})
+
+test('rechazar la importación no vuelve a preguntar, pero queda en la cuenta', async () => {
+  keepInBrowser(mine)
+  const { end } = await start(ready)
+  await click('Not now')
+  expect(screen.queryByText(/saved only in this browser/)).not.toBeInTheDocument()
+  expect(onMap()).toContain('Mi bordillo')
+  await click('Account')
+  expect(screen.getByRole('button', { name: 'Add it' })).toBeInTheDocument()
+  // Al acabar la sesión se olvida: la siguiente persona tiene que poder elegir.
+  await end()
+  expect(localStorage.getItem('skate-spots:import-declined')).toBeNull()
+})
+
+test('sin sesión no se ofrece importar ni se ponen etiquetas', async () => {
+  keepInBrowser(mine)
+  await start({ kind: 'signed-out' })
+  expect(screen.queryByText(/saved only in this browser/)).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /Mi bordillo/ })).not.toHaveTextContent('browser')
+})
+
+test('al salir desaparecen los spots de la cuenta, también la ficha y el formulario abiertos', async () => {
+  const { end } = await start(ready)
+  await userEvent.click(screen.getByRole('button', { name: /De mi cuenta/ }))
+  await click('Edit')
+  expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('De mi cuenta')
+  await end()
+  expect(document.body).not.toHaveTextContent('De mi cuenta')
+  expect(screen.queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument()
+  expect(onMap()).toEqual(['MACBA'])
+  expect(location.search).toBe('')
+})
+
+test('una carga que termina después de salir no devuelve los spots privados', async () => {
+  let respond!: (spots: Spot[]) => void
+  const { service, end } = await start(ready)
+  service.spots.list.mockReturnValue(new Promise((resolve) => { respond = resolve }))
+  await userEvent.click(screen.getByRole('button', { name: /De mi cuenta/ }))
+  await click('Delete')
+  await click('Yes, delete')
+  await end()
+  await act(async () => respond([own]))
+  expect(onMap()).toEqual(['MACBA'])
+})
+
+test('un enlace a un spot privado se abre cuando carga la cuenta', async () => {
+  history.replaceState(null, '', '/?spot=own')
+  await start(ready)
+  expect(await heading('De mi cuenta')).toBeInTheDocument()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+test('si la cuenta falla al abrir, avisa de que faltan los spots privados', async () => {
+  await start(ready, { resume: async () => { throw new Error('503') } })
+  expect(screen.getByRole('alert')).toHaveTextContent("private spots aren't here")
+  expect(onMap()).toEqual(['MACBA'])
+})
+
+test('si los spots de la cuenta no cargan, no dice que el spot del enlace se haya borrado', async () => {
+  history.replaceState(null, '', '/?spot=own')
+  const { service } = await start({ kind: 'signed-out' }, { resume: async () => { throw new Error('503') } })
+  expect(service.spots.list).not.toHaveBeenCalled()
+  expect(screen.getByRole('alert')).toHaveTextContent("private spots aren't here")
+  await click('Dismiss notice')
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
