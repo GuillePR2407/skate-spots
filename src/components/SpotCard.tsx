@@ -4,10 +4,12 @@ import { storageLabel } from '../spots/logic'
 import type { Nearby } from '../spots/logic'
 import { OBSTACLE_LABELS, REJECTION_REASONS, STATUS_LABELS, TYPE_LABELS } from '../spots/types'
 import type { Rejection, Spot } from '../spots/types'
+import type { Photo } from '../spots/photos'
 import { useTask } from '../useTask'
 import Icon from './Icon'
 import ReasonForm from './ReasonForm'
 import SpotImage from './SpotImage'
+import { AddPhoto, SpotPhotos } from './SpotPhotos'
 import SuggestSpot from './SuggestSpot'
 
 interface Props {
@@ -25,15 +27,17 @@ interface Props {
   suggestion?: { nearby?: Nearby; onSend(): Promise<void>; onWithdraw(): Promise<void> }
   /** Solo para el administrador, en spots que propuso alguien. */
   onRetire?(rejection: Rejection): Promise<void>
+  /** Solo para el administrador, en spots públicos. */
+  photoTools?: { onAdd(photo: Photo): Promise<void>; onRemove(id: string): Promise<void> }
 }
 
 export default function SpotCard({ ref, spot, signedIn = false, leaving = false, ...actions }: Props) {
-  const { onClose, onEdit, onDelete, onShare, suggestion, onRetire } = actions
+  const { onClose, onEdit, onDelete, onShare, suggestion, onRetire, photoTools } = actions
   const [confirming, setConfirming] = useState(false)
   const [copied, setCopied] = useState(false)
   const [open, setOpen] = useState<'suggest' | 'retire' | null>(null)
   const { busy, error, run } = useTask()
-  const { proposal } = spot
+  const { proposal, photos = [] } = spot
   const directions = new URLSearchParams({ api: '1', destination: `${spot.lat},${spot.lng}` })
   const storage = storageLabel(spot, signedIn)
   const place = [spot.city, spot.country].filter(Boolean).join(', ')
@@ -43,12 +47,20 @@ export default function SpotCard({ ref, spot, signedIn = false, leaving = false,
         <Icon name="close" />
       </button>
       <div className="card-image">
-        <SpotImage spot={spot} />
-        <p>No photo yet</p>
+        {photos.length > 0 ? (
+          <SpotPhotos name={spot.name} photos={photos} onRemove={photoTools?.onRemove} />
+        ) : (
+          <>
+            <SpotImage spot={spot} />
+            <p>No photo yet</p>
+          </>
+        )}
       </div>
       <div className="card-body">
         <h2>{spot.name}</h2>
         {place && <p className="place">{place}</p>}
+        {/* Arriba, para tenerlas a mano con el teléfono en la calle. */}
+        {photoTools && open === null && <AddPhoto count={photos.length} onAdd={photoTools.onAdd} />}
         {open === null && (
           <>
             <ul className="tags" aria-label="Type and status">

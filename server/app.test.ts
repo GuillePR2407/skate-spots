@@ -7,6 +7,8 @@ const macba: Spot = {
   id: 'macba', name: 'MACBA', city: 'Barcelona', country: 'Spain', lat: 41.38, lng: 2.16,
   type: 'plaza', status: 'active', description: '', obstacles: ['ledge'], source: 'curated',
 }
+const noPhotos = () => { throw new Error('aquí no se usan fotos') }
+
 function setup(overrides: Partial<SpotStore> = {}) {
   const store = {
     list: vi.fn(async () => [macba]),
@@ -14,7 +16,7 @@ function setup(overrides: Partial<SpotStore> = {}) {
     find: vi.fn(async (id: string) => (id === 'macba' ? macba : null)),
     ...overrides,
   }
-  const app = createApp(() => store, () => { throw new Error('el catálogo no usa cuentas') })
+  const app = createApp(() => store, () => { throw new Error('el catálogo no usa cuentas') }, noPhotos)
   return { store, get: (path: string, init?: RequestInit) => app.request(path, init) }
 }
 

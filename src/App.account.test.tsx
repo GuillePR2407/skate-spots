@@ -18,6 +18,10 @@ vi.mock('./components/SpotMap', () => ({
   ),
 }))
 
+// jsdom no sabe abrir imágenes: reducirlas se comprueba en un navegador.
+const { shrunk } = vi.hoisted(() => ({ shrunk: { large: new Blob(['grande']), small: new Blob(['x']) } }))
+vi.mock('./shrinkPhoto', () => ({ shrinkPhoto: async () => shrunk }))
+
 const waiting: PendingProposal[] = []
 const ready: Account = { kind: 'ready', email: 'ana@example.com' }
 const unfinished: Account = { ...ready, kind: 'unfinished' }
@@ -26,12 +30,13 @@ const onMap = () => within(screen.getByTestId('map')).queryAllByText(/./, { sele
 const inBrowser = () => (JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]') as Spot[]).map((s) => s.name)
 const keepInBrowser = (...spots: Spot[]) => localStorage.setItem(STORAGE_KEY, JSON.stringify(spots))
 const SUGGESTED = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+const PHOTO = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
 let catalogue = [macba]
 const repository = createLocalRepository(localStorage, async () => catalogue)
 const click = (name: string) => userEvent.click(screen.getByRole('button', { name }))
 const heading = (name: string) => screen.findByRole('heading', { level: 2, name })
 
-async function start(initial: Account, changes: Partial<Omit<AccountService, 'spots' | 'review'>> = {}) {
+async function start(initial: Account, changes: Partial<Omit<AccountService, 'spots' | 'review' | 'photos'>> = {}) {
   let end = () => {}
   const saved = new Map<string, Spot>([[own.id, own]])
   const service = {
@@ -51,6 +56,10 @@ async function start(initial: Account, changes: Partial<Omit<AccountService, 'sp
       approve: vi.fn<AccountService['review']['approve']>(async () => {}),
       reject: vi.fn<AccountService['review']['reject']>(async () => {}),
       retire: vi.fn<AccountService['review']['retire']>(async () => {}),
+    },
+    photos: {
+      add: vi.fn<AccountService['photos']['add']>(async () => PHOTO),
+      remove: vi.fn(async () => {}),
     },
     resume: vi.fn(async () => initial),
     signIn: vi.fn(async () => {}),
@@ -407,4 +416,46 @@ test('al acabar la sesión se cierra la revisión', async () => {
   await click('Review suggestions (1)')
   await end()
   expect(document.body).not.toHaveTextContent('Plasa')
+})
+
+const pickPhoto = () => userEvent.upload(screen.getByLabelText('Choose photo'), new File(['x'], 'foto.jpg', { type: 'image/jpeg' }))
+const openMacba = () => userEvent.click(screen.getByRole('button', { name: /MACBA/ }))
+
+test('solo el administrador puede añadir fotos, y solo a los spots públicos', async () => {
+  const { end } = await start(admin)
+  await userEvent.click(screen.getByRole('button', { name: /De mi cuenta/ }))
+  expect(screen.queryByLabelText('Choose photo')).not.toBeInTheDocument()
+  await openMacba()
+  expect(screen.getByLabelText('Take photo')).toBeInTheDocument()
+  await end()
+  expect(screen.queryByLabelText('Choose photo')).not.toBeInTheDocument()
+})
+
+test('una cuenta normal no ve los botones de fotos', async () => {
+  await start(ready)
+  await openMacba()
+  expect(screen.queryByLabelText('Choose photo')).not.toBeInTheDocument()
+})
+
+test('la foto subida se ve al momento y se puede quitar', async () => {
+  const { service } = await start(admin)
+  await openMacba()
+  await pickPhoto()
+  expect(service.photos.add).toHaveBeenCalledWith('macba', shrunk)
+  expect(await screen.findByRole('img', { name: 'MACBA, photo 1 of 1' })).toHaveAttribute('src', `/api/photos/${PHOTO}/large.jpg`)
+  await click('Remove photo')
+  await click('Yes, remove')
+  expect(service.photos.remove).toHaveBeenCalledWith(PHOTO)
+  expect(await screen.findByText('No photo yet')).toBeInTheDocument()
+})
+
+test('si falla la subida, se puede repetir sin hacer otra foto', async () => {
+  const { service } = await start(admin)
+  await openMacba()
+  service.photos.add.mockRejectedValueOnce(new TypeError('sin conexión'))
+  await pickPhoto()
+  expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't upload the photo")
+  await click('Try again')
+  expect(await screen.findByRole('img', { name: /MACBA/ })).toBeInTheDocument()
+  expect(service.photos.add).toHaveBeenCalledTimes(2)
 })

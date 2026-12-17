@@ -4,7 +4,7 @@
 
 **En una frase:** el mapa está publicado y lee los 25 spots de una base de datos propia. Las cuentas
 guardan spots privados, que se pueden proponer para el mapa público, pero están ocultas al público.
-**Siguiente: añadir fotos a los spots.**
+**Siguiente: ejecutar la migración 0004 y empezar a hacer fotos de los spots.**
 
 - Web: https://skate-spots.guillempr2003.workers.dev
 - Todo lo hecho está fusionado en `main` y publicado (PR #3 a #15).
@@ -19,14 +19,16 @@ guardan spots privados, que se pueden proponer para el mapa público, pero está
 | 2b. Parte 2: proponer y aprobar spots | Hecha. Falta probar las pantallas con una cuenta real |
 | Rediseño: imagen del spot más cercano, Material 3 Expressive y versión móvil | Hecho (PR #15). Falta probarlo en un teléfono real y en Safari |
 | 2b. Parte 3: "confirmado por X personas" | Sin diseñar |
-| 3 en adelante: fotos y clips, app móvil, perfiles, eventos, feed | Sin empezar |
+| 3. Fotos y clips | Fotos del administrador: hechas, falta activarlas. Clips y fotos de otras personas: sin empezar |
+| 4 en adelante: app móvil, perfiles, eventos, feed | Sin empezar |
 
 ## Qué hace hoy
 
 - Mapa de Barcelona en inglés, con modo claro y oscuro, en escritorio y móvil.
 - Lista ordenada por distancia al centro del mapa, con búsqueda y filtros por tipo (cualquiera de los elegidos) y obstáculo (todos los elegidos).
 - El spot más cercano al centro del mapa se ve en grande, con su imagen y su nombre, y cambia al mover el mapa.
-- Aún no hay fotos: `SpotImage` dibuja los obstáculos de cada spot sobre el color de su tipo.
+- Cada spot enseña su primera foto. Si no tiene, `SpotImage` dibuja sus obstáculos sobre el color de su tipo.
+- El administrador añade y quita fotos desde la ficha, con la cámara del teléfono o eligiendo un archivo.
 - El diseño sigue Material 3 Expressive con colores propios y sin librerías: todo está en `src/styles.css`. Cada tipo de spot
   tiene su forma en `src/shapes.ts`.
 - En móvil, la lista es un panel que se abre desde abajo y se cierra tocando el mapa. El tema y la cuenta están
@@ -82,8 +84,9 @@ Diseño: [2026-12-17-proposals-design.md](superpowers/specs/2026-12-17-proposals
 
 ### 2. Después
 - [ ] Diseñar la parte 3 (confirmar). Las reglas están en `plan.md`.
-- [ ] Fotos. Hay que decidir dónde se guardan, quién puede subirlas y con qué permiso. Se puede empezar con
-      fotos propias de los 25 spots, sin que nadie más suba nada: solo cambia `SpotImage`.
+- [ ] Fotos: ejecutar la migración 0004 ([accounts.md](accounts.md)) y probar con una foto real.
+- [ ] Decidir cómo entra el administrador en la web publicada. El botón está oculto ahí y las versiones de
+      prueba no tienen fondo de mapa.
 - [ ] Probar la web en un teléfono real y en Safari.
 
 ### Sin prisa
@@ -115,7 +118,7 @@ Diseño: [2026-12-17-proposals-design.md](superpowers/specs/2026-12-17-proposals
 ## Cómo comprobar que todo está bien
 
     npm ci
-    npm test            # 336 tests el 2026-12-17
+    npm test            # 358 tests el 2026-12-17
     npm run lint
     npm run typecheck
     npm run build

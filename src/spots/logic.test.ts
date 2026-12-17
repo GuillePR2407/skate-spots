@@ -87,6 +87,7 @@ describe('isSpot', () => {
     ['sin obstáculos', { ...macba, obstacles: undefined }],
     ['obstáculo desconocido', { ...macba, obstacles: ['piscina'] }],
     ['sin ciudad', { ...macba, city: undefined }],
+    ['foto con un identificador extraño', { ...macba, photos: ['../otra'] }],
   ])('rechaza %s', (_, value) => expect(isSpot(value)).toBe(false))
 })
 

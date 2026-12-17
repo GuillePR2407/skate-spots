@@ -1,6 +1,7 @@
 import postgres from 'postgres'
 import { createAccountStore } from './accountStore'
 import { createApp } from './app'
+import { createPhotoFiles, createPhotoStore } from './photoStore'
 import { createProposalStore } from './proposalStore'
 import { createSessionReader } from './session'
 import type { ReadSession } from './session'
@@ -47,7 +48,9 @@ const app = createApp<Env>(
     readSession: sessionReader(env.SUPABASE_URL),
     store: createAccountStore(connect(env.HYPERDRIVE_ACCOUNTS)),
     proposals: createProposalStore(connect(env.HYPERDRIVE_ACCOUNTS)),
+    photos: createPhotoStore(connect(env.HYPERDRIVE_ACCOUNTS)),
   }),
+  (env) => createPhotoFiles(env.SUPABASE_URL),
 )
 
 export default {

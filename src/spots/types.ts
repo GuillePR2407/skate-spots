@@ -91,6 +91,8 @@ export interface SpotDraft extends Coordinates {
 export interface Spot extends SpotDraft {
   id: string
   source: 'curated' | 'user'
+  /** Identificadores de sus fotos, de la más antigua a la más nueva. La primera es la portada. */
+  photos?: string[]
   /** Está en la cuenta y no en este navegador. Solo existe en pantalla: nunca se guarda. */
   inAccount?: true
   createdAt?: string

@@ -1,4 +1,6 @@
 import { isSpot, validateDraft } from '../src/spots/logic'
+import { PHOTO_LIMITS } from '../src/spots/photos'
+import type { Photo, PhotoSize } from '../src/spots/photos'
 import { MAX_NOTE, REJECTION_REASONS } from '../src/spots/types'
 import type { Rejection, RejectionReason, SpotDraft } from '../src/spots/types'
 
@@ -23,4 +25,20 @@ export function readRejection(body: unknown): Rejection | null {
   if (typeof reason !== 'string' || !Object.hasOwn(REJECTION_REASONS, reason) || typeof note !== 'string') return null
   const text = note.trim()
   return text.length > MAX_NOTE || hasNull(text) ? null : { reason: reason as RejectionReason, note: text }
+}
+
+const JPEG = [0xff, 0xd8, 0xff]
+
+/** Mira el contenido: el tipo que declara quien envía no demuestra nada. */
+async function readImage(form: FormData, size: PhotoSize): Promise<Blob | null> {
+  const value = form.get(size)
+  if (value === null || typeof value === 'string' || value.size > PHOTO_LIMITS[size]) return null
+  const start = new Uint8Array(await value.slice(0, JPEG.length).arrayBuffer())
+  return JPEG.every((byte, index) => start[index] === byte) ? value : null
+}
+
+export async function readPhoto(form: FormData | null): Promise<Photo | null> {
+  if (!form) return null
+  const [large, small] = [await readImage(form, 'large'), await readImage(form, 'small')]
+  return large && small ? { large, small } : null
 }

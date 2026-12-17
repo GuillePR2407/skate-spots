@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import type { SpotDraft } from '../src/spots/types'
 import { MAX_SPOTS, createAccountStore } from './accountStore'
 import { createApp } from './app'
+import { createPhotoStore } from './photoStore'
 import { createProposalStore } from './proposalStore'
 import { openTestDb } from './testDb'
 
@@ -20,6 +21,7 @@ beforeEach(async () => {
     insert into auth.users (id) values ('${ANA}'), ('${BEA}'); set role api_accounts`)
 })
 
+const noPhotos = () => { throw new Error('las cuentas no usan fotos') }
 const app = createApp(
   () => { throw new Error('las cuentas no usan el catálogo') },
   () => ({
@@ -27,7 +29,9 @@ const app = createApp(
     readSession: async (token) => ([ANA, BEA].includes(token) ? token : null),
     store: createAccountStore(fixture.query),
     proposals: createProposalStore(fixture.query),
+    photos: createPhotoStore(fixture.query),
   }),
+  noPhotos,
 )
 const call = (method: string, path: string, user?: string, body?: unknown) =>
   app.request(path, {
@@ -191,8 +195,9 @@ test('un fallo no deja datos personales en el registro', async () => {
   const broken = createApp(() => { throw new Error() }, () => ({
     readSession: async () => ANA,
     proposals: createProposalStore(fixture.query),
+    photos: createPhotoStore(fixture.query),
     store: { ...createAccountStore(fixture.query), list: async () => { throw Object.assign(new Error('falla'), { detail: 'Mi bordillo' }) } },
-  }))
+  }), noPhotos)
   expect((await broken.request('/api/me/spots', { headers: { Authorization: 'Bearer x' } })).status).toBe(503)
   expect(JSON.stringify(log.mock.calls)).toContain('falla')
   expect(log.mock.calls.flat().every((value) => typeof value === 'string' && !value.includes('Mi bordillo'))).toBe(true)

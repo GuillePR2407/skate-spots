@@ -28,6 +28,8 @@ Estas son solo para administradores. A cualquier otra cuenta le responden 404:
 | `POST /api/admin/proposals/:id/approve` | Publica el spot con los datos recibidos y devuelve su `id` público |
 | `POST /api/admin/proposals/:id/reject` | La rechaza: `{ "reason", "note" }`. La nota es opcional |
 | `POST /api/admin/spots/:id/retire` | Retira del mapa un spot propuesto, también con `reason` |
+| `POST /api/admin/spots/:id/photos` | Añade una foto a un spot público: formulario con `large` y `small`, en JPEG. Devuelve su `id` |
+| `DELETE /api/admin/photos/:id` | La quita |
 
 Los motivos están en `REJECTION_REASONS`, en `src/spots/types.ts`.
 
@@ -91,6 +93,23 @@ Hasta terminar los pasos 1 a 3, estas rutas responden 503 y la web sigue funcion
 
 Las versiones de prueba usan la misma base de datos: un spot aprobado desde una de ellas aparece en la web
 publicada hasta que se retire.
+
+## Activar las fotos (una sola vez)
+
+En Supabase, abre "SQL Editor" y ejecuta `server/migrations/0004_photos.sql`. Crea la tabla y la carpeta
+`spot-photos` de "Storage" con sus permisos. Hay que hacerlo antes de publicar el código: sin la tabla, el catálogo
+responde 503 y la web usa el que lleva incluido. La versión anterior funciona igual con la migración hecha.
+
+Cómo funcionan:
+
+- Solo las sube el administrador, y solo a spots públicos. Hasta 6 por spot; la más antigua es la portada.
+- El navegador las reduce antes de enviarlas (`src/shrinkPhoto.ts`): una de 1600 px y otra cuadrada de 400 px. Al
+  hacerlo se pierden los datos de la cámara, también el lugar.
+- La API las guarda en Supabase Storage con la sesión del administrador, sin ninguna clave nueva. Supabase
+  comprueba el permiso por su cuenta.
+- Se ven en `/api/photos/:id/large.jpg` y `small.jpg`. Quien mira el mapa no se conecta a Supabase.
+- Al retirar un spot del mapa, sus fotos dejan de salir, pero los archivos se quedan en "Storage". Se pueden
+  borrar ahí a mano.
 
 ## En la web
 
