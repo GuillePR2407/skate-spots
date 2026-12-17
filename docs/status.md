@@ -85,8 +85,6 @@ Diseño: [2026-12-17-proposals-design.md](superpowers/specs/2026-12-17-proposals
 ### 2. Después
 - [ ] Diseñar la parte 3 (confirmar). Las reglas están en `plan.md`.
 - [ ] Fotos: ejecutar la migración 0004 ([accounts.md](accounts.md)) y probar con una foto real.
-- [ ] Decidir cómo entra el administrador en la web publicada. El botón está oculto ahí y las versiones de
-      prueba no tienen fondo de mapa.
 - [ ] Probar la web en un teléfono real y en Safari.
 
 ### Sin prisa
@@ -97,7 +95,7 @@ Diseño: [2026-12-17-proposals-design.md](superpowers/specs/2026-12-17-proposals
 
 - **Las cuentas no se abren al público por ahora.** Es un proyecto de portfolio y no habrá página de
   privacidad con un contacto. Por eso el botón "Sign in" está oculto en la web publicada y lo seguirá
-  estando después de la entrega 3. Qué hace falta para abrirlas: [accounts.md](accounts.md).
+  estando después de la entrega 3. El administrador lo hace aparecer en su teléfono con `/?sign-in`. Qué hace falta para abrirlas: [accounts.md](accounts.md).
 - **Solo Google para entrar.** El email necesitaría un dominio y un servicio de envío.
 - **Los datos se editan en `src/spots/curated.ts`**, pero la web no cambia hasta ejecutar
   `server/seed.sql` en Supabase.
@@ -118,7 +116,7 @@ Diseño: [2026-12-17-proposals-design.md](superpowers/specs/2026-12-17-proposals
 ## Cómo comprobar que todo está bien
 
     npm ci
-    npm test            # 358 tests el 2026-12-17
+    npm test            # 361 tests el 2026-12-17
     npm run lint
     npm run typecheck
     npm run build

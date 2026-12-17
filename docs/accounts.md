@@ -125,6 +125,9 @@ Cómo funcionan:
 - El catálogo tarda unos 5 minutos en reflejar un spot aprobado o retirado.
 - El botón "Sign in" aparece en local y en las versiones de prueba, pero no en la web publicada
   (`HIDDEN_ON`, en `config.ts`).
+- El administrador entra en la web publicada abriendo una vez `/?sign-in`: el botón aparece solo en ese navegador,
+  hasta que se borren sus datos. No es una protección: quien descubra la dirección verá el botón, pero Google
+  solo deja entrar a las cuentas de "Test users".
 - `public/_headers` limita a qué servidores se conecta la web. Si se añade uno nuevo, hay que incluirlo.
 
 ## Antes de abrir las cuentas al público
