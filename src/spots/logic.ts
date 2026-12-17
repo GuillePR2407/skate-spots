@@ -1,4 +1,4 @@
-import { OBSTACLE_LABELS, STATUS_LABELS, TYPE_LABELS } from './types'
+import { OBSTACLE_LABELS, STATUS_LABELS, TYPE_LABELS, TEXT_LIMITS } from './types'
 import type { Coordinates, Spot, SpotDraft, SpotFilters } from './types'
 
 export type DraftErrors = Partial<Record<keyof SpotDraft, string>>
@@ -52,6 +52,10 @@ export function validateDraft(draft: SpotDraft): DraftResult {
   if (!name) errors.name = 'Give the spot a name'
   if (!isLatitude(draft.lat)) errors.lat = "Latitude isn't valid"
   if (!Number.isFinite(draft.lng)) errors.lng = "Longitude isn't valid"
+  for (const key of Object.keys(TEXT_LIMITS) as (keyof typeof TEXT_LIMITS)[]) {
+    const limit = TEXT_LIMITS[key]
+    if (draft[key].trim().length > limit) errors[key] = `Use ${limit.toLocaleString('en')} characters or fewer`
+  }
   if (Object.keys(errors).length > 0) return { ok: false, errors }
   return {
     ok: true,
@@ -82,4 +86,10 @@ export function isSpot(value: unknown): value is Spot {
     isKeyOf(STATUS_LABELS, spot.status) &&
     (spot.source === 'curated' || spot.source === 'user')
   )
+}
+
+/** Dónde está guardado un spot propio. Sin cuenta no se dice: todos están en el navegador. */
+export function storageLabel({ source, inAccount }: Spot, signedIn: boolean): string | null {
+  if (source === 'curated' || !signedIn) return null
+  return inAccount ? 'Private' : 'Only in this browser'
 }

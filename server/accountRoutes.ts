@@ -1,7 +1,6 @@
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { isSpot, validateDraft } from '../src/spots/logic'
-import { TEXT_LIMITS } from '../src/spots/types'
 import type { SpotDraft } from '../src/spots/types'
 import type { AccountStore } from './accountStore'
 import { failure } from './failure'
@@ -14,7 +13,6 @@ export interface Accounts {
 }
 
 const MAX_BODY = 32 * 1024
-const TEXT_FIELDS = ['name', 'city', 'country', 'description'] as const
 
 const UNAUTHENTICATED = failure('unauthenticated', 'Sign in to continue')
 const ACCOUNT_REQUIRED = failure('account_required', 'Finish creating your account first')
@@ -31,8 +29,7 @@ function readDraft(body: unknown): SpotDraft | null {
   if (!result.ok) return null
   const { draft } = result
   // PostgreSQL no admite el carácter nulo en los textos.
-  const fits = TEXT_FIELDS.every((key) => draft[key].length <= TEXT_LIMITS[key] && !draft[key].includes('\0'))
-  return fits ? draft : null
+  return [draft.name, draft.city, draft.country, draft.description].some((text) => text.includes('\0')) ? null : draft
 }
 
 export function createAccountRoutes<Bindings extends object>(getAccounts: (env: Bindings) => Accounts) {

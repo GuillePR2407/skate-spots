@@ -1,4 +1,4 @@
-import { distanceBetween, formatDistance } from '../spots/logic'
+import { distanceBetween, formatDistance, storageLabel } from '../spots/logic'
 import { OBSTACLE_LABELS, TYPE_LABELS } from '../spots/types'
 import type { Coordinates, Spot, SpotFilters, SpotType } from '../spots/types'
 
@@ -7,6 +7,7 @@ interface Props {
   center: Coordinates
   filters: SpotFilters
   selectedId: string | null
+  signedIn?: boolean
   onFiltersChange(filters: SpotFilters): void
   onSelect(id: string): void
 }
@@ -17,7 +18,7 @@ const TYPES: [SpotFilters['type'], string][] = [
 ]
 
 export default function SpotList(props: Props) {
-  const { spots, center, filters, selectedId, onFiltersChange, onSelect } = props
+  const { spots, center, filters, selectedId, signedIn = false, onFiltersChange, onSelect } = props
   return (
     <div className="spot-list">
       <input
@@ -64,19 +65,25 @@ export default function SpotList(props: Props) {
         <p className="empty">No spots match your search</p>
       ) : (
         <ul className="rows">
-          {spots.map((spot) => (
-            <li key={spot.id}>
-              <button
-                type="button"
-                className="row"
-                aria-current={spot.id === selectedId || undefined}
-                onClick={() => onSelect(spot.id)}
-              >
-                <span className="row-name">{spot.name}</span>
-                <span className="row-place">{formatDistance(distanceBetween(center, spot))}</span>
-              </button>
-            </li>
-          ))}
+          {spots.map((spot) => {
+            const storage = storageLabel(spot, signedIn)
+            return (
+              <li key={spot.id}>
+                <button
+                  type="button"
+                  className="row"
+                  aria-current={spot.id === selectedId || undefined}
+                  onClick={() => onSelect(spot.id)}
+                >
+                  <span>
+                    <span className="row-name">{spot.name}</span>
+                    {storage && <span className="row-storage"> {storage}</span>}
+                  </span>
+                  <span className="row-place">{formatDistance(distanceBetween(center, spot))}</span>
+                </button>
+              </li>
+            )
+          })}
         </ul>
       )}
     </div>

@@ -3,22 +3,39 @@ import { validateDraft } from '../spots/logic'
 import type { DraftErrors } from '../spots/logic'
 import { OBSTACLE_LABELS, STATUS_LABELS, TYPE_LABELS } from '../spots/types'
 import type { Obstacle, SpotDraft, SpotStatus, SpotType } from '../spots/types'
+import { messageFor } from '../userError'
 
 interface Props {
   initial: SpotDraft
   /** El punto vive en el mapa, que lo puede mover mientras el formulario está abierto. */
   position: { lat: number; lng: number }
   title: string
+  /** Se guarda en la cuenta, y no en este navegador. */
+  inAccount?: boolean
   onSubmit(draft: SpotDraft): Promise<void>
   onCancel(): void
 }
 
-export default function SpotForm({ initial, position, title, onSubmit, onCancel }: Props) {
+function FieldError({ field, errors, label }: { field: keyof SpotDraft; errors: DraftErrors; label?: string }) {
+  if (!errors[field]) return null
+  return (
+    <p id={`${field}-error`} className="error">
+      {label ? `${label}: ${errors[field]}` : errors[field]}
+    </p>
+  )
+}
+
+export default function SpotForm({ initial, position, title, inAccount = false, onSubmit, onCancel }: Props) {
   const [draft, setDraft] = useState(initial)
   const [errors, setErrors] = useState<DraftErrors>({})
   const [saving, setSaving] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failure, setFailure] = useState<string | null>(null)
   const set = (change: Partial<SpotDraft>) => setDraft((current) => ({ ...current, ...change }))
+
+  const invalid = (field: keyof SpotDraft) => ({
+    'aria-invalid': Boolean(errors[field]),
+    'aria-describedby': errors[field] ? `${field}-error` : undefined,
+  })
 
   /** Conserva el orden del catálogo, sin importar en qué orden se marquen. */
   function toggleObstacle(changed: Obstacle, checked: boolean) {
@@ -31,11 +48,18 @@ export default function SpotForm({ initial, position, title, onSubmit, onCancel 
     setErrors(result.ok ? {} : result.errors)
     if (!result.ok) return
     setSaving(true)
-    setFailed(false)
+    setFailure(null)
     try {
       await onSubmit(result.draft)
-    } catch {
-      setFailed(true)
+    } catch (error) {
+      setFailure(
+        messageFor(
+          error,
+          inAccount
+            ? "Couldn't save the spot in your account. Check your connection and try again."
+            : "Couldn't save the spot. Your browser may be out of space or blocking storage.",
+        ),
+      )
     } finally {
       setSaving(false)
     }
@@ -53,34 +77,36 @@ export default function SpotForm({ initial, position, title, onSubmit, onCancel 
       <h2>{title}</h2>
       <p className="help">Tap the map or drag the marker to move the spot.</p>
       <p className="storage-note">
-        Your spots are only saved in this browser. Nobody else can see them, and clearing your browsing
-        data deletes them.
+        {inAccount
+          ? "This spot is private: it's saved in your account and only you can see it."
+          : 'Your spots are only saved in this browser. Nobody else can see them, and clearing your browsing data deletes them.'}
       </p>
       <label>
         Name
         <input
           autoFocus
           value={draft.name}
-          aria-invalid={Boolean(errors.name)}
-          aria-describedby={errors.name ? 'name-error' : undefined}
+          {...invalid('name')}
           onChange={(event) => set({ name: event.target.value })}
         />
       </label>
-      {errors.name && (
-        <p id="name-error" className="error">
-          {errors.name}
-        </p>
-      )}
+      <FieldError field="name" errors={errors} />
       <div className="pair">
         <label>
           City
-          <input value={draft.city} onChange={(event) => set({ city: event.target.value })} />
+          <input value={draft.city} {...invalid('city')} onChange={(event) => set({ city: event.target.value })} />
         </label>
         <label>
           Country
-          <input value={draft.country} onChange={(event) => set({ country: event.target.value })} />
+          <input
+            value={draft.country}
+            {...invalid('country')}
+            onChange={(event) => set({ country: event.target.value })}
+          />
         </label>
       </div>
+      <FieldError field="city" errors={errors} label="City" />
+      <FieldError field="country" errors={errors} label="Country" />
       <div className="pair">
         <label>
           Type
@@ -124,13 +150,15 @@ export default function SpotForm({ initial, position, title, onSubmit, onCancel 
         <textarea
           rows={4}
           value={draft.description}
+          {...invalid('description')}
           onChange={(event) => set({ description: event.target.value })}
         />
       </label>
+      <FieldError field="description" errors={errors} />
       {(errors.lat || errors.lng) && <p className="error">{errors.lat ?? errors.lng}</p>}
-      {failed && (
+      {failure && (
         <p className="error" role="alert">
-          Couldn't save the spot. Your browser may be out of space or blocking storage.
+          {failure}
         </p>
       )}
       <div className="actions">

@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { accountsEnabled } from './account/config'
+import { createAccountRepository, importSpots } from './account/accountRepository'
+import { setDeclined, wasDeclined } from './account/importOffer'
 import { createAccountService } from './account/service'
 import type { AccountService } from './account/service'
 import { useAccount } from './account/useAccount'
 import AccountPanel from './components/AccountPanel'
+import ImportSpots from './components/ImportSpots'
 import SpotCard from './components/SpotCard'
 import SpotForm from './components/SpotForm'
 import SpotList from './components/SpotList'
@@ -19,12 +22,13 @@ import { NO_FILTERS } from './spots/types'
 import type { Coordinates, Spot, SpotDraft, SpotFilters } from './spots/types'
 import { useSpots } from './spots/useSpots'
 import { useTheme } from './theme'
+import { messageFor } from './userError'
 
 type Mode =
   | { kind: 'browse' }
   | { kind: 'account' }
   | { kind: 'picking' }
-  | { kind: 'form'; initial: SpotDraft; position: { lat: number; lng: number }; editingId?: string }
+  | { kind: 'form'; initial: SpotDraft; position: { lat: number; lng: number }; editing?: Spot }
 
 const BROWSE: Mode = { kind: 'browse' }
 const localRepository = createLocalRepository(browserStorage, createCatalogue())
@@ -41,8 +45,19 @@ interface Props {
 }
 
 export default function App({ repository = localRepository, accounts = accountService }: Props) {
-  const { spots, warning, loading, create, update, remove } = useSpots(repository)
   const accountState = useAccount(accounts)
+  const signedIn = accountState.account.kind === 'ready'
+  const current = useMemo(
+    () => (accounts && signedIn ? createAccountRepository(repository, accounts.spots) : repository),
+    [repository, accounts, signedIn],
+  )
+  const loaded = useSpots(current)
+  const { loading, reload, create, update, remove } = loaded
+  // Al salir, los spots de la cuenta desaparecen sin esperar a la siguiente carga.
+  const spots = signedIn ? loaded.spots : loaded.spots.filter((spot) => !spot.inAccount)
+  const warning =
+    (loaded.settled ? loaded.warning : undefined) ??
+    (accountState.account.kind === 'failed' ? "We couldn't reach your account, so your private spots aren't here." : undefined)
   const { theme, toggle: toggleTheme } = useTheme()
   const [center, setCenter] = useState<Coordinates>(START_CENTER)
   const card = useRef<HTMLElement>(null)
@@ -54,13 +69,29 @@ export default function App({ repository = localRepository, accounts = accountSe
   const [listOpen, setListOpen] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [dismissed, setDismissed] = useState<string | null>(null)
+  const [importing, setImporting] = useState(false)
+  const [, setAnswered] = useState(0)
+  const [wasSignedIn, setWasSignedIn] = useState(signedIn)
+
+  if (wasSignedIn !== signedIn) {
+    setWasSignedIn(signedIn)
+    // Al salir tampoco pueden quedar abiertos la ficha, el enlace ni el formulario de un spot privado.
+    if (!signedIn) {
+      if (loaded.spots.some((spot) => spot.id === selectedId && spot.inAccount)) select(null)
+      if (mode.kind === 'form' && mode.editing?.inAccount) setMode(BROWSE)
+    }
+  }
 
   const placing = mode.kind === 'picking' || mode.kind === 'form'
   // Quien vuelve de Google sin cuenta tiene que crearla o cancelar.
   const accountOpen = mode.kind === 'account' || (!placing && accountState.account.kind === 'unfinished')
   const visible = filterSpots(spots, filters)
   const selected = visible.find((spot) => spot.id === selectedId)
-  const brokenLink = !loading && linkedId !== null && !spots.some((spot) => spot.id === linkedId)
+  const onlyHere = signedIn && loaded.settled ? spots.filter((s) => s.source === 'user' && !s.inAccount) : []
+  // Un enlace a un spot privado no se puede dar por roto hasta saber si hay cuenta y qué contiene.
+  const ready = loaded.settled && accountState.account.kind !== 'loading'
+  // Con un aviso de carga faltan datos: el spot puede existir.
+  const brokenLink = ready && !warning && linkedId !== null && !spots.some((spot) => spot.id === linkedId)
   const message =
     notice ??
     (brokenLink ? "Couldn't find that spot. It may have been removed." : undefined) ??
@@ -85,8 +116,26 @@ export default function App({ repository = localRepository, accounts = accountSe
     if (id !== null) setListOpen(false)
   }
 
-  async function save(draft: SpotDraft, editingId?: string) {
-    const spot = editingId ? await update(editingId, draft) : await create(draft)
+  async function importAll() {
+    if (!accounts) return
+    setImporting(true)
+    const { added, error } = await importSpots(onlyHere, repository, accounts.spots)
+    await reload()
+    setImporting(false)
+    if (error === undefined) return
+    console.warn(error)
+    const reason = messageFor(error, 'Check your connection and try again.')
+    setNotice(`Added ${added} of ${onlyHere.length}. The rest are still in this browser. ${reason}`)
+  }
+
+  function declineImport() {
+    setDeclined(true)
+    // La respuesta vive en el navegador: solo hay que volver a pintar.
+    setAnswered((times) => times + 1)
+  }
+
+  async function save(draft: SpotDraft, editing?: Spot) {
+    const spot = editing ? await update(editing.id, draft) : await create(draft)
     setFilters(NO_FILTERS)
     select(spot.id)
     setMode(BROWSE)
@@ -106,8 +155,16 @@ export default function App({ repository = localRepository, accounts = accountSe
     try {
       await remove(id)
       select(null)
-    } catch {
-      setNotice("Couldn't delete the spot. Your browser may be blocking storage.")
+    } catch (error) {
+      const inAccount = spots.some((spot) => spot.id === id && spot.inAccount)
+      setNotice(
+        messageFor(
+          error,
+          inAccount
+            ? "Couldn't delete the spot. Check your connection and try again."
+            : "Couldn't delete the spot. Your browser may be blocking storage.",
+        ),
+      )
     }
   }
 
@@ -159,11 +216,12 @@ export default function App({ repository = localRepository, accounts = accountSe
             key={selected.id}
             ref={card}
             spot={selected}
+            signedIn={signedIn}
             onClose={() => select(null)}
             onShare={() => share(selected)}
             onEdit={() => {
-              const { id, source: _source, createdAt: _createdAt, ...initial } = selected
-              setMode({ kind: 'form', initial, position: { lat: initial.lat, lng: initial.lng }, editingId: id })
+              const { id: _id, source: _source, createdAt: _createdAt, inAccount: _inAccount, ...initial } = selected
+              setMode({ kind: 'form', initial, position: { lat: initial.lat, lng: initial.lng }, editing: selected })
             }}
             onDelete={() => void removeSelected(selected.id)}
           />
@@ -191,17 +249,30 @@ export default function App({ repository = localRepository, accounts = accountSe
         </header>
         {mode.kind === 'form' ? (
           <SpotForm
-            key={mode.editingId ?? 'new'}
+            key={mode.editing?.id ?? 'new'}
             initial={mode.initial}
             position={mode.position}
-            title={mode.editingId ? 'Edit spot' : 'Add spot'}
-            onSubmit={(draft) => save(draft, mode.editingId)}
+            title={mode.editing ? 'Edit spot' : 'Add spot'}
+            inAccount={mode.editing ? mode.editing.inAccount : signedIn}
+            onSubmit={(draft) => save(draft, mode.editing)}
             onCancel={() => setMode(BROWSE)}
           />
         ) : accountOpen ? (
-          <AccountPanel state={accountState} onClose={() => setMode(BROWSE)} />
+          <AccountPanel state={accountState} onClose={() => setMode(BROWSE)}>
+            {onlyHere.length > 0 && (
+              <ImportSpots count={onlyHere.length} busy={importing} onImport={() => void importAll()} />
+            )}
+          </AccountPanel>
         ) : (
           <>
+            {onlyHere.length > 0 && !wasDeclined() && (
+              <ImportSpots
+                count={onlyHere.length}
+                busy={importing}
+                onImport={() => void importAll()}
+                onDecline={declineImport}
+              />
+            )}
             {loading ? (
               <p className="empty">Loading spots…</p>
             ) : (
@@ -210,6 +281,7 @@ export default function App({ repository = localRepository, accounts = accountSe
                 center={center}
                 filters={filters}
                 selectedId={selected?.id ?? null}
+                signedIn={signedIn}
                 onFiltersChange={applyFilters}
                 onSelect={select}
               />

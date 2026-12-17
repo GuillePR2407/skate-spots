@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { setDeclined } from './importOffer'
 import type { Account, AccountService } from './service'
 
 const SIGNED_OUT: Account = { kind: 'signed-out' }
@@ -19,7 +20,11 @@ export function useAccount(service: AccountService | null) {
         if (active) setAccount({ kind: 'failed' })
       },
     )
-    const unsubscribe = service.onSignedOut(() => setAccount(SIGNED_OUT))
+    const unsubscribe = service.onSignedOut(() => {
+      // Quien entre después en este dispositivo tiene que poder elegir.
+      setDeclined(false)
+      setAccount(SIGNED_OUT)
+    })
     return () => {
       active = false
       unsubscribe()
