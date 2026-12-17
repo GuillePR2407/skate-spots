@@ -102,10 +102,10 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; }
-h1, h2, p, ul { margin: 0; padding: 0; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
 
-h1, h2 {
+h1, h2, h3 {
   font-family: 'Dela Gothic One', 'Arial Black', sans-serif;
   font-weight: 400;
   line-height: 1.1;
@@ -114,6 +114,7 @@ h1, h2 {
 }
 h1 { font-size: 1.15rem; white-space: nowrap; }
 h2 { font-size: 1.5rem; }
+h3 { font-size: 1.25rem; }
 
 button, input, select, textarea { font: inherit; color: inherit; }
 /* El radio es la mitad justa del alto: con uno mayor, la forma no cambiaría hasta el final de la transición. */
@@ -247,6 +248,10 @@ button:disabled { opacity: 0.6; cursor: progress; }
 }
 @starting-style { .card { opacity: 0; translate: 0 2rem; scale: 0.94; } }
 .card.leaving { opacity: 0; translate: 0 1rem; scale: 0.97; pointer-events: none; }
+/* Al proponer o retirar, la ficha enseña solo ese paso. */
+.card.step .card-image { display: none; }
+.card.step .card-body { padding-top: 1.5rem; }
+.card.step h2 { padding-right: 3rem; }
 .card-image { position: relative; flex: none; margin: 0.5rem 0.5rem 0; }
 .card-image .spot-image { display: block; width: 100%; height: clamp(5rem, 14dvh, 9rem); border-radius: var(--corner-l-plus); }
 .card-image p { position: absolute; left: 0.6rem; bottom: 0.6rem; padding: 0.15rem 0.7rem; border-radius: 1rem; background: var(--ink); color: var(--paper); font-size: 0.85rem; }
@@ -284,6 +289,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
   .brand { position: fixed; z-index: 2; top: 0.75rem; left: 0.75rem; border-radius: 1.5rem; background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow); }
   h1 { padding: 0.85rem 3.1rem 0.85rem 1.1rem; }
   /* Toda la placa es el botón. */
+  .menu-button.badge::after { content: ''; position: absolute; top: -0.15rem; right: -0.15rem; width: 1rem; height: 1rem; border: 2px solid var(--surface); border-radius: 50%; background: var(--error); }
   .menu-button, .menu-button:hover { position: absolute; inset: 0; justify-content: flex-end; width: 100%; padding: 0 0.9rem; background: none; color: inherit; }
   .menu {
     position: fixed;
@@ -333,9 +339,9 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .form, .account, .spot-list { animation: appear 260ms ease-out; }
 @keyframes appear { from { opacity: 0; } }
 .form { display: flex; flex-direction: column; flex: 1 1 0px; min-height: 0; gap: 0.85rem; padding: 0.25rem 1rem 1rem; overflow-y: auto; }
-.form label { display: block; font-weight: 600; }
-.form label > * { display: block; margin-top: 0.25rem; font-weight: 400; }
-.form :is(input, select, textarea) {
+:is(.form, .fields) label { display: block; font-weight: 600; }
+:is(.form, .fields) label > * { display: block; margin-top: 0.25rem; font-weight: 400; }
+:is(.form, .fields) :is(input, select, textarea) {
   width: 100%;
   min-height: 3.25rem;
   padding: 0.5rem 1rem;
@@ -344,9 +350,15 @@ button:disabled { opacity: 0.6; cursor: progress; }
   background: var(--container-high);
   transition: border-color var(--effects), background-color var(--effects);
 }
-.form :is(input, select, textarea):focus-visible { outline: none; border-color: var(--focus); }
-.form textarea { resize: vertical; }
+:is(.form, .fields) :is(input, select, textarea):focus-visible { outline: none; border-color: var(--focus); }
+:is(.form, .fields) textarea { resize: vertical; }
 .form [aria-invalid='true'] { border-color: var(--error); }
+/* Un paso dentro de la ficha o de la revisión. */
+.fields, .account .fields { display: flex; flex-direction: column; align-items: stretch; align-self: stretch; gap: 0.85rem; margin-top: 0.85rem; }
+.account .fields { margin-top: 0; }
+.fields .actions { margin: 0; }
+.card .storage-note { margin-top: 0.85rem; }
+.fields .storage-note { margin-top: 0; }
 /* Los obstáculos se eligen como los filtros: de redondo a cuadrado. La casilla sigue ahí para el teclado. */
 .form .obstacles { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; border: 0; }
 .obstacles legend { padding: 0 0 0.4rem; font-weight: 600; }
@@ -379,9 +391,9 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .account { flex: 1 1 0px; min-height: 0; padding: 0.25rem 1rem calc(1rem + env(safe-area-inset-bottom)); overflow-y: auto; overflow-wrap: anywhere; }
 .account h2:focus { outline: none; }
 .account a { color: inherit; }
-.account .actions { margin: 0; }
-.account .check { display: flex; align-items: center; gap: 0.6rem; min-height: 3rem; font-weight: 600; }
-.account .check input { width: 1.4rem; height: 1.4rem; margin: 0; accent-color: var(--primary); }
+.account .actions, .review :is(.tags, .description, .place) { margin: 0; }
+:is(.account, .fields) .check { display: flex; align-items: center; gap: 0.6rem; min-height: 3rem; font-weight: 600; }
+:is(.account, .fields) .check input { flex: none; width: 1.4rem; height: 1.4rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--primary); }
 .account .back { padding-left: 0; background: none; text-decoration: underline; }
 .account-button { white-space: nowrap; }
 
@@ -509,6 +521,9 @@ button:disabled { opacity: 0.6; cursor: progress; }
   .panel > header { padding: 1.25rem 1rem 0.75rem; }
   h1 { font-size: 1.5rem; }
   .menu { display: flex; gap: 0.5rem; }
+  /* Deja sitio al número de propuestas. */
+  header:has(.badge) h1 { font-size: 1.3rem; }
+  header:has(.badge) .account-button { padding-inline: 0.9rem; }
   .theme-toggle { width: 3rem; padding: 0; }
   .menu-button, .menu-only, .account-button .icon, .handle, .toggle { display: none; }
   .dock { padding-top: 0.75rem; }

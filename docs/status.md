@@ -3,8 +3,8 @@
 Última actualización: 2026-12-17. Para retomar, lee esto primero.
 
 **En una frase:** el mapa está publicado y lee los 25 spots de una base de datos propia. Las cuentas
-guardan spots privados, pero están ocultas al público. El diseño nuevo ya está publicado. **Siguiente en
-la lista: las pantallas para proponer y aprobar spots. El orden de lo que viene está por decidir.**
+guardan spots privados, que se pueden proponer para el mapa público, pero están ocultas al público.
+**Siguiente: añadir fotos a los spots.**
 
 - Web: https://skate-spots.guillempr2003.workers.dev
 - Todo lo hecho está fusionado en `main` y publicado (PR #3 a #15).
@@ -16,7 +16,7 @@ la lista: las pantallas para proponer y aprobar spots. El orden de lo que viene 
 | 1. Publicar el mapa | Hecha |
 | 2a. Catálogo desde una API | Hecha |
 | 2b. Cuentas, parte 1: cuentas y spots privados | Hecha y probada con una cuenta real |
-| 2b. Parte 2: proponer y aprobar spots | Diseño aprobado. Entrega 1 (base de datos y API) hecha; faltan las pantallas |
+| 2b. Parte 2: proponer y aprobar spots | Hecha. Falta probar las pantallas con una cuenta real |
 | Rediseño: imagen del spot más cercano, Material 3 Expressive y versión móvil | Hecho (PR #15). Falta probarlo en un teléfono real y en Safari |
 | 2b. Parte 3: "confirmado por X personas" | Sin diseñar |
 | 3 en adelante: fotos y clips, app móvil, perfiles, eventos, feed | Sin empezar |
@@ -37,6 +37,10 @@ la lista: las pantallas para proponer y aprobar spots. El orden de lo que viene 
 - En las versiones de prueba, además: entrar con Google, declarar 16 años o más, salir y borrar la
   cuenta. Probado con una cuenta real, también el borrado en Supabase.
 - Con cuenta, los spots nuevos se guardan en ella como privados y se pueden importar los del navegador.
+- Desde la ficha de un spot privado se propone para el mapa público. La ficha avisa si hay otro spot a menos de
+  100 m y muestra si está en revisión, aprobado o rechazado, con el motivo.
+- El administrador revisa las propuestas desde "Account": puede corregirlas, aprobarlas o rechazarlas, y
+  retirar del mapa un spot propuesto.
 
 ## Cómo está montado
 
@@ -73,9 +77,8 @@ Diseño: [2026-12-17-proposals-design.md](superpowers/specs/2026-12-17-proposals
 
 - [x] Entrega 1: migración, `seed.sql` y API.
 - [x] En Supabase: ejecutar la migración 0003 y nombrar administrador ([accounts.md](accounts.md)).
-- [ ] Entrega 2: proponer desde la ficha y ver el estado. Al editar, la web da por hecho que un error 409 es
-      la cuenta llena: hay que distinguir `locked`.
-- [ ] Entrega 3: pantalla de revisión.
+- [x] Entregas 2 y 3: proponer desde la ficha, ver el estado y pantalla de revisión.
+- [ ] Probarlas con una cuenta real en una versión de prueba.
 
 ### 2. Después
 - [ ] Diseñar la parte 3 (confirmar). Las reglas están en `plan.md`.
@@ -112,7 +115,7 @@ Diseño: [2026-12-17-proposals-design.md](superpowers/specs/2026-12-17-proposals
 ## Cómo comprobar que todo está bien
 
     npm ci
-    npm test            # 319 tests el 2026-12-17
+    npm test            # 336 tests el 2026-12-17
     npm run lint
     npm run typecheck
     npm run build

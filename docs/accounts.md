@@ -99,6 +99,11 @@ publicada hasta que se retire.
   editar o borrar, cada spot se cambia donde está guardado.
 - Al importar, un spot se quita del navegador solo cuando el servidor confirma que lo ha guardado. Si algo
   falla, el resto se queda en el navegador y se puede repetir.
+- Al proponer un spot, su copia privada no se puede editar hasta que se resuelva. Cuando el spot público llega al
+  catálogo, la web deja de mostrar la copia privada para que no salga dos veces.
+- `useReview.ts` lleva las propuestas pendientes. Las correcciones del administrador se envían al aprobar y no
+  se pierden si falla la red.
+- El catálogo tarda unos 5 minutos en reflejar un spot aprobado o retirado.
 - El botón "Sign in" aparece en local y en las versiones de prueba, pero no en la web publicada
   (`HIDDEN_ON`, en `config.ts`).
 - `public/_headers` limita a qué servidores se conecta la web. Si se añade uno nuevo, hay que incluirlo.

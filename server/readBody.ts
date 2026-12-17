@@ -1,11 +1,6 @@
 import { isSpot, validateDraft } from '../src/spots/logic'
 import { MAX_NOTE, REJECTION_REASONS } from '../src/spots/types'
-import type { RejectionReason, SpotDraft } from '../src/spots/types'
-
-export interface Rejection {
-  reason: RejectionReason
-  note: string
-}
+import type { Rejection, RejectionReason, SpotDraft } from '../src/spots/types'
 
 /** PostgreSQL no admite el carácter nulo en los textos. */
 const hasNull = (text: string) => text.includes('\0')

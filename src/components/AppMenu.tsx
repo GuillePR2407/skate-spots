@@ -6,7 +6,11 @@ import Icon from './Icon'
  * El nombre de la aplicación y sus ajustes. En móvil, el nombre es el botón que los abre en un menú;
  * con más sitio, styles.css esconde el botón y los deja siempre a la vista.
  */
-export default function AppMenu({ children }: { children: ReactNode }) {
+export default function AppMenu({ badge = false, children }: {
+  /** Hay algo pendiente dentro del menú. */
+  badge?: boolean
+  children: ReactNode
+}) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLElement>(null)
   const button = useRef<HTMLButtonElement>(null)
@@ -37,7 +41,7 @@ export default function AppMenu({ children }: { children: ReactNode }) {
         <button
           ref={button}
           type="button"
-          className="menu-button"
+          className={badge ? 'menu-button badge' : 'menu-button'}
           aria-label="Settings"
           aria-expanded={open}
           aria-controls="settings"

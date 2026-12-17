@@ -61,6 +61,18 @@ export type Proposal =
   | { state: 'approved'; publicId: string }
   | { state: 'rejected'; reason: RejectionReason; note?: string }
 
+/** Por qué se rechaza una propuesta o se retira un spot. */
+export interface Rejection {
+  reason: RejectionReason
+  note: string
+}
+
+export interface PendingProposal {
+  id: string
+  createdAt: string
+  spot: Spot
+}
+
 export interface Coordinates {
   lat: number
   lng: number

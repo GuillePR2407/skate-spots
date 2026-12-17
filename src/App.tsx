@@ -4,11 +4,13 @@ import { createAccountRepository, importSpots } from './account/accountRepositor
 import { setDeclined, wasDeclined } from './account/importOffer'
 import { createAccountService } from './account/service'
 import type { AccountService } from './account/service'
+import { useReview } from './account/useReview'
 import { useAccount } from './account/useAccount'
 import AccountPanel from './components/AccountPanel'
 import AppMenu from './components/AppMenu'
 import Icon from './components/Icon'
 import ImportSpots from './components/ImportSpots'
+import ReviewPanel from './components/ReviewPanel'
 import SheetHandle from './components/SheetHandle'
 import SpotCard from './components/SpotCard'
 import SpotForm from './components/SpotForm'
@@ -20,21 +22,24 @@ import { isNarrow } from './screen'
 import { shapeStyle } from './shapes'
 import { createCatalogue } from './spots/catalogue'
 import { START_CENTER } from './spots/curated'
-import { filterSpots, sortByDistance } from './spots/logic'
+import { filterSpots, findNearby, isSuggested, sortByDistance, toDraft } from './spots/logic'
 import { browserStorage, createLocalRepository } from './spots/repository'
 import type { SpotRepository } from './spots/repository'
 import { readLinkedSpot, shareSpot, showInAddressBar } from './spotLink'
 import { NO_FILTERS } from './spots/types'
-import type { Coordinates, Spot, SpotDraft, SpotFilters } from './spots/types'
+import type { Coordinates, PendingProposal, Rejection, Spot, SpotDraft, SpotFilters } from './spots/types'
 import { useSpots } from './spots/useSpots'
 import { useTheme } from './theme'
-import { messageFor } from './userError'
+import { UserError, messageFor } from './userError'
 
 type Mode =
   | { kind: 'browse' }
   | { kind: 'account' }
   | { kind: 'picking' }
-  | { kind: 'form'; initial: SpotDraft; position: { lat: number; lng: number }; editing?: Spot }
+  /** Revisar propuestas. Sin id, o si ya no está, se ve la más antigua. */
+  | { kind: 'review'; id?: string }
+  /** `correcting` es la propuesta que se corrige antes de aprobarla. */
+  | { kind: 'form'; initial: SpotDraft; position: Coordinates; editing?: Spot; correcting?: PendingProposal }
 
 const BROWSE: Mode = { kind: 'browse' }
 const localRepository = createLocalRepository(browserStorage, createCatalogue())
@@ -60,7 +65,11 @@ export default function App({ repository = localRepository, accounts = accountSe
   const loaded = useSpots(current)
   const { loading, reload, create, update, remove } = loaded
   // Al salir, los spots de la cuenta desaparecen sin esperar a la siguiente carga.
-  const spots = signedIn ? loaded.spots : loaded.spots.filter((spot) => !spot.inAccount)
+  const [retired, setRetired] = useState<string[]>([])
+  const spots = loaded.spots.filter((spot) => (signedIn || !spot.inAccount) && !retired.includes(spot.id))
+  const publicSpots = spots.filter((spot) => spot.source === 'curated')
+  const isAdmin = accountState.account.kind === 'ready' && accountState.account.admin === true
+  const review = useReview(accounts && isAdmin ? accounts.review : null)
   const warning =
     (loaded.settled ? loaded.warning : undefined) ??
     (accountState.account.kind === 'failed' ? "We couldn't reach your account, so your private spots aren't here." : undefined)
@@ -84,14 +93,17 @@ export default function App({ repository = localRepository, accounts = accountSe
     // Al salir tampoco pueden quedar abiertos la ficha, el enlace ni el formulario de un spot privado.
     if (!signedIn) {
       if (loaded.spots.some((spot) => spot.id === selectedId && spot.inAccount)) select(null)
-      if (mode.kind === 'form' && mode.editing?.inAccount) setMode(BROWSE)
+      if (mode.kind === 'review' || (mode.kind === 'form' && (mode.editing?.inAccount || mode.correcting))) setMode(BROWSE)
     }
   }
 
+  const reviewing = mode.kind === 'review'
+  const waiting = review.pending?.length ?? 0
   const placing = mode.kind === 'picking' || mode.kind === 'form'
   // Quien vuelve de Google sin cuenta tiene que crearla o cancelar.
   const accountOpen = mode.kind === 'account' || (!placing && accountState.account.kind === 'unfinished')
   const visible = filterSpots(spots, filters)
+  const proposal = reviewing ? (review.pending?.find(({ id }) => id === mode.id) ?? review.pending?.[0]) : undefined
   const selected = visible.find((spot) => spot.id === selectedId)
   const { shown, leaving } = useLeaving(
     placing ? undefined : selected,
@@ -151,6 +163,45 @@ export default function App({ repository = localRepository, accounts = accountSe
     setMode(BROWSE)
   }
 
+  function openReview() {
+    select(null)
+    setListOpen(false)
+    setMode({ kind: 'review' })
+    void review.reload()
+  }
+
+  /** Si la propuesta ya no estaba en revisión, se explica y se sigue con las demás. */
+  async function decide(action: () => Promise<void>, done: string) {
+    try {
+      await action()
+      setNotice(done)
+      await reload()
+    } catch (error) {
+      if (!(error instanceof UserError)) throw error
+      setNotice(error.message)
+    }
+  }
+
+  /** Proponer o dejar de proponer un spot propio. Aunque falle, puede haber cambiado en el servidor. */
+  async function changeProposal(action: () => Promise<void>) {
+    try {
+      await action()
+    } catch (error) {
+      if (error instanceof UserError) await reload()
+      throw error
+    }
+    await Promise.all([reload(), review.reload()])
+  }
+
+  async function retire(service: AccountService, id: string, rejection: Rejection) {
+    await service.review.retire(id, rejection)
+    select(null)
+    // El catálogo tarda unos minutos en enterarse.
+    setRetired((ids) => [...ids, id])
+    setNotice('Removed. It can take a few minutes to disappear for everyone.')
+    await reload()
+  }
+
   async function share(spot: Spot) {
     try {
       return await shareSpot(spot)
@@ -183,12 +234,23 @@ export default function App({ repository = localRepository, accounts = accountSe
       <main className={listOpen || accountOpen ? 'stage list-open' : 'stage'}>
         <SpotMap
           theme={theme}
-          spots={visible}
-          selectedId={selected?.id ?? null}
+          spots={
+            reviewing
+              ? [...publicSpots, ...(review.pending ?? []).map(({ spot }) => spot)]
+              : mode.kind === 'form' && mode.correcting
+                ? publicSpots
+                : visible
+          }
+          selectedId={reviewing ? (proposal?.spot.id ?? null) : (selected?.id ?? null)}
           overlay={card}
+          behindPanel={reviewing}
           picking={placing}
           draft={mode.kind === 'form' ? mode.position : null}
-          onSelect={select}
+          onSelect={(id) => {
+            if (!reviewing) return select(id)
+            const chosen = review.pending?.find(({ spot }) => spot.id === id)
+            if (chosen) setMode({ kind: 'review', id: chosen.id })
+          }}
           onPick={(lat, lng) =>
             setMode((current) =>
               current.kind === 'form'
@@ -233,37 +295,84 @@ export default function App({ repository = localRepository, accounts = accountSe
             onClose={() => select(null)}
             onShare={() => share(shown)}
             onEdit={() => {
-              const { name, city, country, lat, lng, type, status, description, obstacles } = shown
-              const initial = { name, city, country, lat, lng, type, status, description, obstacles }
-              setMode({ kind: 'form', initial, position: { lat, lng }, editing: shown })
+              const { lat, lng } = shown
+              setMode({ kind: 'form', initial: toDraft(shown), position: { lat, lng }, editing: shown })
             }}
             onDelete={() => void removeSelected(shown.id)}
+            suggestion={
+              accounts && shown.inAccount
+                ? {
+                    nearby: findNearby(shown, publicSpots),
+                    onSend: () => changeProposal(() => accounts.spots.propose(shown.id)),
+                    onWithdraw: () => changeProposal(() => accounts.spots.withdraw(shown.id)),
+                  }
+                : undefined
+            }
+            onRetire={
+              accounts && isAdmin && isSuggested(shown) ? (rejection) => retire(accounts, shown.id, rejection) : undefined
+            }
           />
         )}
       </main>
-      <aside className={listOpen || accountOpen || mode.kind === 'form' ? 'panel open' : 'panel'}>
-        <AppMenu>
+      <aside className={listOpen || accountOpen || reviewing || mode.kind === 'form' ? 'panel open' : 'panel'}>
+        <AppMenu badge={waiting > 0}>
           <ThemeToggle theme={theme} onToggle={toggleTheme} />
-          {accounts && !placing && !accountOpen && (
+          {accounts && !placing && !accountOpen && !reviewing && (
             <button type="button" className="account-button" onClick={() => setMode({ kind: 'account' })}>
               <Icon name="person" />
-              {accountState.account.kind === 'ready' ? 'Account' : 'Sign in'}
+              {accountState.account.kind !== 'ready' ? 'Sign in' : waiting > 0 ? `Account (${waiting})` : 'Account'}
             </button>
           )}
         </AppMenu>
         {mode.kind === 'browse' && !accountOpen && <SheetHandle open={listOpen} onChange={setListOpen} />}
         {mode.kind === 'form' ? (
           <SpotForm
-            key={mode.editing?.id ?? 'new'}
+            key={mode.correcting?.id ?? mode.editing?.id ?? 'new'}
             initial={mode.initial}
             position={mode.position}
-            title={mode.editing ? 'Edit spot' : 'Add spot'}
+            title={mode.correcting ? 'Correct suggestion' : mode.editing ? 'Edit spot' : 'Add spot'}
+            note={mode.correcting && 'These changes are published when you approve the suggestion.'}
             inAccount={mode.editing ? mode.editing.inAccount : signedIn}
-            onSubmit={(draft) => save(draft, mode.editing)}
-            onCancel={() => setMode(BROWSE)}
+            onSubmit={async (draft) => {
+              if (!mode.correcting) return save(draft, mode.editing)
+              review.correct(mode.correcting.id, draft)
+              setMode({ kind: 'review', id: mode.correcting.id })
+            }}
+            onCancel={() => setMode(mode.correcting ? { kind: 'review', id: mode.correcting.id } : BROWSE)}
+          />
+        ) : reviewing ? (
+          <ReviewPanel
+            pending={review.pending}
+            failed={review.failed}
+            current={proposal}
+            nearby={proposal && findNearby(proposal.spot, publicSpots)}
+            onRetry={review.reload}
+            onChoose={(id) => setMode({ kind: 'review', id })}
+            onEdit={() => {
+              if (!proposal) return
+              const { lat, lng } = proposal.spot
+              setMode({ kind: 'form', initial: toDraft(proposal.spot), position: { lat, lng }, correcting: proposal })
+            }}
+            onApprove={async () => {
+              if (proposal) {
+                await decide(
+                  () => review.approve(proposal.id, toDraft(proposal.spot)),
+                  'Approved. It will be on the public map in a few minutes.',
+                )
+              }
+            }}
+            onReject={async (rejection) => {
+              if (proposal) await decide(() => review.reject(proposal.id, rejection), 'Rejected. Whoever suggested it will see the reason.')
+            }}
+            onClose={() => setMode(BROWSE)}
           />
         ) : accountOpen ? (
           <AccountPanel state={accountState} onClose={() => setMode(BROWSE)}>
+            {isAdmin && (
+              <button type="button" className="primary" onClick={openReview}>
+                {waiting > 0 ? `Review suggestions (${waiting})` : 'Review suggestions'}
+              </button>
+            )}
             {onlyHere.length > 0 && (
               <ImportSpots count={onlyHere.length} busy={importing} onImport={() => void importAll()} />
             )}

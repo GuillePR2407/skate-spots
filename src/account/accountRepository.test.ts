@@ -26,6 +26,8 @@ function createServer() {
     list: vi.fn(async () => [...saved.values()]),
     save: server.save,
     remove: vi.fn(async (id) => void saved.delete(id)),
+    propose: vi.fn(),
+    withdraw: vi.fn(),
   }
   return { server, saved, api }
 }
@@ -138,4 +140,13 @@ test('un spot que no cumple los límites se queda en el navegador y los demás p
   const result = await importSpots(spots, local, api)
   expect(result).toMatchObject({ added: 1, error: expect.any(UserError) })
   expect(inBrowser()).toEqual(['a'.repeat(TEXT_LIMITS.name + 1)])
+})
+
+test('un spot aprobado se ve privado hasta que el público está en el catálogo, y nunca los dos', async () => {
+  const { repository, saved } = setup()
+  const copy: Spot = { ...draft, id: 'copia', source: 'user', proposal: { state: 'approved', publicId: 'nuevo' } }
+  saved.set(copy.id, copy)
+  expect((await repository.list()).spots.map(({ id }) => id)).toEqual(['macba', 'copia'])
+  saved.set(copy.id, { ...copy, proposal: { state: 'approved', publicId: 'macba' } })
+  expect((await repository.list()).spots.map(({ id }) => id)).toEqual(['macba'])
 })

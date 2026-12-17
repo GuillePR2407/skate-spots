@@ -3,7 +3,7 @@ import { UNAUTHENTICATED, limitBody, requireSession } from './auth'
 import type { Accounts, SessionEnv } from './auth'
 import { failure } from './failure'
 import { readDraft } from './readBody'
-import { isUuid } from './uuid'
+import { isUuid } from '../src/uuid'
 
 const ACCOUNT_REQUIRED = failure('account_required', 'Finish creating your account first')
 const BAD_ID = failure('invalid_request', 'The spot id must be a UUID')

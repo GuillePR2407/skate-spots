@@ -1,12 +1,13 @@
 import type { AuthClient } from '@supabase/auth-js'
 import { isSpot } from '../spots/logic'
-import type { Spot } from '../spots/types'
+import type { PendingProposal, Spot } from '../spots/types'
 import { UserError } from '../userError'
 import type { AccountSpots } from './accountRepository'
+import type { Review } from './useReview'
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config'
 
 /** `unfinished`: ha entrado con Google, pero aún no ha declarado su edad. */
-export type Account = { kind: 'signed-out' } | { kind: 'unfinished' | 'ready'; email: string }
+export type Account = { kind: 'signed-out' } | { kind: 'unfinished' | 'ready'; email: string; admin?: true }
 
 export interface AccountService {
   /** Al abrir la página: termina la entrada con Google o recupera la sesión guardada. */
@@ -20,6 +21,8 @@ export interface AccountService {
   /** La sesión puede acabar sola o desde otra pestaña. */
   onSignedOut(listener: () => void): () => void
   spots: AccountSpots
+  /** Solo responde a los administradores. */
+  review: Review
 }
 
 export type Auth = Pick<
@@ -30,6 +33,7 @@ export type Auth = Pick<
 export const SESSION_KEY = 'skate-spots:session'
 const SIGNED_OUT: Account = { kind: 'signed-out' }
 const TIMEOUT = 15_000
+const RESOLVED = { already_resolved: 'This suggestion was withdrawn or already reviewed.' }
 const CALLBACK_PARAMS = ['code', 'error', 'error_code', 'error_description']
 
 /** Se descarga solo cuando hace falta: quien únicamente mira el mapa no la necesita. */
@@ -98,8 +102,8 @@ export function createAccountService(
   }
 
   /** Devuelve null si el servidor ya no acepta la sesión. */
-  async function callApi(token: string, method: string, path = '', body?: unknown) {
-    const response = await request(`/api/me${path}`, {
+  async function callApi(token: string, method: string, path: string, body?: unknown) {
+    const response = await request(`/api${path}`, {
       method,
       signal: AbortSignal.timeout(TIMEOUT),
       headers: { Authorization: `Bearer ${token}`, ...(body !== undefined && { 'Content-Type': 'application/json' }) },
@@ -114,12 +118,21 @@ export function createAccountService(
     return response
   }
 
-  async function callSpots(method: string, path: string, body?: unknown) {
+  async function call(method: string, path: string, body?: unknown) {
     const session = await getSession()
-    const response = session && (await callApi(session.access_token, method, `/spots${path}`, body))
+    const response = session && (await callApi(session.access_token, method, path, body))
     if (response) return response
     await forgetSession()
     throw new UserError('Your session has ended. Sign in again.')
+  }
+
+  /** Los errores con un motivo conocido se explican con su mensaje; los demás son fallos. */
+  async function explain(response: Response, messages: Record<string, string>) {
+    if (response.ok) return response
+    const body = (await response.json().catch(() => null)) as { error?: { code?: string } } | null
+    const message = messages[body?.error?.code ?? '']
+    if (message) throw new UserError(message)
+    return check(response)
   }
 
   function readSpot(value: unknown): Spot {
@@ -135,13 +148,17 @@ export function createAccountService(
   async function run(method: 'GET' | 'POST'): Promise<Account> {
     const session = await getSession()
     if (!session) return SIGNED_OUT
-    const response = await callApi(session.access_token, method, '', method === 'POST' ? { over16: true } : undefined)
+    const response = await callApi(session.access_token, method, '/me', method === 'POST' ? { over16: true } : undefined)
     if (!response) {
       await forgetSession()
       return SIGNED_OUT
     }
-    const { account } = (await check(response).json()) as { account: object | null }
-    return { kind: account ? 'ready' : 'unfinished', email: session.user.email ?? '' }
+    const { account } = (await check(response).json()) as { account: { admin?: boolean } | null }
+    return {
+      kind: account ? 'ready' : 'unfinished',
+      email: session.user.email ?? '',
+      ...(account?.admin === true && { admin: true }),
+    }
   }
 
   async function resume() {
@@ -173,7 +190,7 @@ export function createAccountService(
     signOut: forgetSession,
     async remove() {
       const session = await getSession()
-      const response = session && (await callApi(session.access_token, 'DELETE'))
+      const response = session && (await callApi(session.access_token, 'DELETE', '/me'))
       if (response) check(response)
       await forgetSession()
     },
@@ -183,18 +200,50 @@ export function createAccountService(
     },
     spots: {
       async list() {
-        const { spots } = (await check(await callSpots('GET', '')).json()) as { spots: unknown[] }
+        const { spots } = (await check(await call('GET', '/me/spots')).json()) as { spots: unknown[] }
         return spots.map(readSpot)
       },
       async save(id, draft) {
-        const response = await callSpots('PUT', `/${id}`, draft)
-        if (response.status === 409) throw new UserError('Your account is full. Delete a spot to add another one.')
-        return readSpot(((await check(response).json()) as { spot: unknown }).spot)
+        const response = await explain(await call('PUT', `/me/spots/${id}`, draft), {
+          limit_reached: 'Your account is full. Delete a spot to add another one.',
+          locked: "This spot is in review or already on the public map, so it can't be edited.",
+        })
+        return readSpot(((await response.json()) as { spot: unknown }).spot)
       },
       async remove(id) {
-        const response = await callSpots('DELETE', `/${id}`)
+        const response = await call('DELETE', `/me/spots/${id}`)
         // Ya se borró desde otro dispositivo.
         if (response.status !== 404) check(response)
+      },
+      async propose(id) {
+        await explain(await call('POST', `/me/spots/${id}/proposal`, { confirmed: true }), {
+          incomplete: 'Add the city, country and description first.',
+          limit_reached: 'You have too many suggestions in review. Wait for some of them to be reviewed.',
+          locked: 'This spot is already on the public map.',
+          not_found: 'This spot is no longer in your account.',
+        })
+      },
+      async withdraw(id) {
+        await explain(await call('DELETE', `/me/spots/${id}/proposal`), {
+          already_resolved: 'This suggestion has already been reviewed.',
+        })
+      },
+    },
+    review: {
+      async list() {
+        const { proposals } = (await check(await call('GET', '/admin/proposals')).json()) as { proposals: PendingProposal[] }
+        return proposals.map((proposal) => ({ ...proposal, spot: readSpot(proposal.spot) }))
+      },
+      async approve(id, draft) {
+        await explain(await call('POST', `/admin/proposals/${id}/approve`, draft), RESOLVED)
+      },
+      async reject(id, rejection) {
+        await explain(await call('POST', `/admin/proposals/${id}/reject`, rejection), RESOLVED)
+      },
+      async retire(publicId, rejection) {
+        await explain(await call('POST', `/admin/spots/${publicId}/retire`, rejection), {
+          not_found: 'This spot is no longer on the map.',
+        })
       },
     },
   }

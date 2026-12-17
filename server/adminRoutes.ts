@@ -4,7 +4,7 @@ import { limitBody, requireSession } from './auth'
 import type { Accounts, SessionEnv } from './auth'
 import { failure } from './failure'
 import { readDraft, readRejection } from './readBody'
-import { isUuid } from './uuid'
+import { isUuid } from '../src/uuid'
 
 const NOT_FOUND = failure('not_found', 'Not found')
 const RESOLVED = failure('already_resolved', 'This suggestion is no longer waiting for review')

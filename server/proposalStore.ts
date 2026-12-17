@@ -1,17 +1,10 @@
 import { missingForProposal } from '../src/spots/logic'
-import type { Spot, SpotDraft } from '../src/spots/types'
+import type { PendingProposal, Rejection, Spot, SpotDraft } from '../src/spots/types'
 import { SPOT_FIELDS } from './accountStore'
-import type { Rejection } from './readBody'
 import type { Query } from './spotStore'
 
 /** Propuestas en revisión a la vez por cuenta. */
 export const MAX_PENDING = 10
-
-export interface PendingProposal {
-  id: string
-  createdAt: string
-  spot: Spot
-}
 
 export interface ProposalStore {
   /** `approved` significa que el spot ya está en el mapa. Repetir un envío en revisión no cambia nada. */

@@ -1,5 +1,5 @@
 import { verifyWithJwks } from 'hono/jwt'
-import { isUuid } from './uuid'
+import { isUuid } from '../src/uuid'
 
 /** Devuelve el id del usuario, o null si la sesión no vale. Falla si no se puede comprobar. */
 export type ReadSession = (token: string) => Promise<string | null>
