@@ -62,12 +62,15 @@ export function parseFeed(xml: string, channel: string): Video[] {
     .slice(1)
     .flatMap((entry) => {
       const views = Number(/<media:statistics views="(\d+)"/.exec(entry)?.[1])
+      const title = read(entry, 'title')
+      // Hay descripciones que empiezan repitiendo el título: en la entradilla sobraría.
+      const description = read(entry, 'media:description')
       const video: Video = {
         id: read(entry, 'yt:videoId'),
-        title: read(entry, 'title'),
+        title,
         channel,
         published: read(entry, 'published'),
-        summary: summarize(read(entry, 'media:description')),
+        summary: summarize(title && description.startsWith(title) ? description.slice(title.length) : description),
         ...(Number.isFinite(views) ? { views } : {}),
       }
       return isYoutubeId(video.id) && video.title && !Number.isNaN(Date.parse(video.published)) ? [video] : []
