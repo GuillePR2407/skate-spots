@@ -8,6 +8,7 @@ import { useReview } from './account/useReview'
 import { useAccount } from './account/useAccount'
 import AccountPanel from './components/AccountPanel'
 import AppMenu from './components/AppMenu'
+import type { View } from './components/AppMenu'
 import Icon from './components/Icon'
 import ImportSpots from './components/ImportSpots'
 import ReviewPanel from './components/ReviewPanel'
@@ -40,7 +41,6 @@ import type { Video } from './videos'
 type Mode =
   | { kind: 'browse' }
   | { kind: 'account' }
-  | { kind: 'videos' }
   | { kind: 'picking' }
   /** Elegir spots para una ruta, en el orden en que se han pulsado. */
   | { kind: 'route'; ids: string[] }
@@ -107,6 +107,7 @@ export default function App({ repository = localRepository, accounts = accountSe
   const [linkedId, setLinkedId] = useState(readLinkedSpot)
   const [selectedId, setSelectedId] = useState(linkedId)
   const [mode, setMode] = useState<Mode>(BROWSE)
+  const [view, setView] = useState<View>('map')
   const [listOpen, setListOpen] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [dismissed, setDismissed] = useState<string | null>(null)
@@ -128,7 +129,8 @@ export default function App({ repository = localRepository, accounts = accountSe
   const placing = mode.kind === 'picking' || mode.kind === 'form'
   // Quien vuelve de Google sin cuenta tiene que crearla o cancelar.
   const accountOpen = mode.kind === 'account' || (!placing && accountState.account.kind === 'unfinished')
-  const watching = mode.kind === 'videos' && !accountOpen
+  // Quien tiene que terminar de crear la cuenta lo hace en el mapa.
+  const watching = view === 'videos' && !accountOpen
   const visible = filterSpots(spots, filters)
   const proposal = reviewing ? (review.pending?.find(({ id }) => id === mode.id) ?? review.pending?.[0]) : undefined
   // Un spot borrado o de una cuenta cerrada deja de ser una parada.
@@ -281,8 +283,32 @@ export default function App({ repository = localRepository, accounts = accountSe
   }
 
   return (
-    <div className="app">
-      <main className={listOpen || accountOpen || watching ? 'stage list-open' : 'stage'}>
+    <div className={watching ? 'app watching' : 'app'}>
+      <AppMenu
+        badge={waiting > 0}
+        view={watching ? 'videos' : 'map'}
+        onView={(next) => {
+          setView(next)
+          if (next === 'videos') setListOpen(false)
+        }}
+      >
+        <ThemeToggle theme={theme} onToggle={toggleTheme} />
+        {accounts && !placing && !accountOpen && !reviewing && !route && (
+          <button
+            type="button"
+            className="account-button"
+            onClick={() => {
+              setView('map')
+              setMode({ kind: 'account' })
+            }}
+          >
+            <Icon name="person" />
+            {accountState.account.kind !== 'ready' ? 'Sign in' : waiting > 0 ? `Account (${waiting})` : 'Account'}
+          </button>
+        )}
+      </AppMenu>
+      {/* Con los vídeos a la vista, el mapa sigue montado: así no pierde su sitio ni lo que se estaba haciendo. */}
+      <main className={listOpen || accountOpen ? 'stage list-open' : 'stage'} inert={watching}>
         <SpotMap
           theme={theme}
           spots={
@@ -300,7 +326,6 @@ export default function App({ repository = localRepository, accounts = accountSe
           draft={mode.kind === 'form' ? mode.position : null}
           onSelect={(id) => {
             if (route) return toggleStop(id)
-            if (mode.kind === 'videos') setMode(BROWSE)
             if (!reviewing) return select(id)
             const chosen = review.pending?.find(({ spot }) => spot.id === id)
             if (chosen) setMode({ kind: 'review', id: chosen.id })
@@ -315,7 +340,7 @@ export default function App({ repository = localRepository, accounts = accountSe
           onTap={() => {
             // En móvil, tocar el mapa que asoma por encima del panel es volver a él.
             setListOpen(false)
-            if ((mode.kind === 'account' || mode.kind === 'videos') && isNarrow()) setMode(BROWSE)
+            if (mode.kind === 'account' && isNarrow()) setMode(BROWSE)
           }}
           onCenterChange={setCenter}
           onUserMove={setHere}
@@ -397,33 +422,7 @@ export default function App({ repository = localRepository, accounts = accountSe
           />
         )}
       </main>
-      <aside className={listOpen || accountOpen || watching || reviewing || mode.kind === 'form' ? 'panel open' : 'panel'}>
-        <AppMenu badge={waiting > 0}>
-          <ThemeToggle theme={theme} onToggle={toggleTheme} />
-          {!placing && !accountOpen && !reviewing && !route && (
-            <button
-              type="button"
-              className="videos-button"
-              aria-label="Videos"
-              title="Videos"
-              aria-pressed={watching}
-              onClick={() => {
-                select(null)
-                setListOpen(false)
-                setMode(watching ? BROWSE : { kind: 'videos' })
-              }}
-            >
-              <Icon name="play" />
-              <span className="menu-only">Videos</span>
-            </button>
-          )}
-          {accounts && !placing && !accountOpen && !reviewing && !route && (
-            <button type="button" className="account-button" onClick={() => setMode({ kind: 'account' })}>
-              <Icon name="person" />
-              {accountState.account.kind !== 'ready' ? 'Sign in' : waiting > 0 ? `Account (${waiting})` : 'Account'}
-            </button>
-          )}
-        </AppMenu>
+      <aside className={listOpen || accountOpen || reviewing || mode.kind === 'form' ? 'panel open' : 'panel'} inert={watching}>
         {(mode.kind === 'browse' || route) && !accountOpen && <SheetHandle open={listOpen} onChange={setListOpen} />}
         {mode.kind === 'form' ? (
           <SpotForm
@@ -477,8 +476,6 @@ export default function App({ repository = localRepository, accounts = accountSe
               <ImportSpots count={onlyHere.length} busy={importing} onImport={() => void importAll()} />
             )}
           </AccountPanel>
-        ) : watching ? (
-          <VideoList load={videos} onClose={() => setMode(BROWSE)} />
         ) : (
           <>
             {onlyHere.length > 0 && !wasDeclined() && (
@@ -550,6 +547,7 @@ export default function App({ repository = localRepository, accounts = accountSe
           </>
         )}
       </aside>
+      {watching && <VideoList load={videos} />}
     </div>
   )
 }

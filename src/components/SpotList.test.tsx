@@ -33,9 +33,22 @@ test('avisa del spot elegido', async () => {
 })
 const filter = (group: string, name: string) =>
   within(screen.getByRole('group', { name: group })).getByRole('button', { name })
+const openFilters = () => userEvent.click(screen.getByRole('button', { name: /^Filters/ }))
+
+test('los filtros se abren y se cierran con su botón, que cuenta los marcados', async () => {
+  setup({ filters: { ...NO_FILTERS, types: ['plaza'], obstacles: ['rail'] } })
+  expect(screen.queryByRole('group', { name: 'Type' })).not.toBeInTheDocument()
+  const button = screen.getByRole('button', { name: 'Filters (2)' })
+  await userEvent.click(button)
+  expect(button).toHaveAttribute('aria-expanded', 'true')
+  expect(filter('Type', 'Plaza')).toHaveAttribute('aria-pressed', 'true')
+  await userEvent.click(button)
+  expect(screen.queryByRole('group', { name: 'Type' })).not.toBeInTheDocument()
+})
 
 test('se pueden marcar varios tipos y quitarlos', async () => {
   const props = setup({ filters: { ...NO_FILTERS, types: ['plaza'] } })
+  await openFilters()
   expect(filter('Type', 'Plaza')).toHaveAttribute('aria-pressed', 'true')
   expect(filter('Type', 'DIY')).toHaveAttribute('aria-pressed', 'false')
   await userEvent.click(filter('Type', 'DIY'))
@@ -59,6 +72,7 @@ test('avisa de lo que se escribe', async () => {
 })
 test('se pueden marcar varios obstáculos', async () => {
   const props = setup({ filters: { ...NO_FILTERS, obstacles: ['rail'] } })
+  await openFilters()
   await userEvent.click(filter('Obstacles', 'Manual pad'))
   expect(props.onFiltersChange).toHaveBeenCalledWith({ ...NO_FILTERS, obstacles: ['rail', 'manual-pad'] })
 })

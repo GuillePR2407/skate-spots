@@ -105,6 +105,7 @@ test('se puede cambiar entre modo claro y oscuro', async () => {
 
 test('filtrar por obstáculo afecta al mapa', async () => {
   await start(createLocalRepository(localStorage, async () => [macba, { ...southbank, obstacles: ['bank'] }]))
+  await click('Filters')
   await click('Bank')
   expect(onMap()).toEqual(['Southbank'])
 })
@@ -136,8 +137,10 @@ test('la ficha se abre y se cierra si el filtro excluye el spot', async () => {
   await start()
   await click(/MACBA/)
   expect(card('MACBA')).toBeInTheDocument()
+  await click('Filters')
   await click('Street')
   expect(card('MACBA')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Filters (1)' })).toBeInTheDocument()
   await click('Clear filters')
   expect(card('MACBA')).not.toBeInTheDocument()
 })
@@ -313,9 +316,21 @@ test('enseña los últimos vídeos, cada uno con un enlace a YouTube', async () 
   expect(links[0]).toHaveTextContent('Thrasher, Mar 21')
   expect(links[1]).toHaveTextContent('The Berrics, Dec 4, 2024')
   expect(links[0].querySelector('img')).toHaveAttribute('src', '/api/videos/ibQwMm2fy6c/thumbnail.jpg')
-  await click('Back to the spots')
+  expect(screen.getByRole('button', { name: 'Videos' })).toHaveAttribute('aria-current', 'page')
+  await click('Map')
   expect(screen.queryByRole('heading', { name: 'Videos' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Map' })).toHaveAttribute('aria-current', 'page')
   expect(screen.getByRole('button', { name: 'Plan route' })).toBeInTheDocument()
+})
+
+test('al volver de los vídeos, el mapa sigue como estaba', async () => {
+  await startWithVideos(async () => [])
+  await click('Plan route')
+  await click(/MACBA/)
+  await click('Videos')
+  expect(await screen.findByText('There are no videos right now.')).toBeInTheDocument()
+  await click('Map')
+  expect(screen.getByRole('link', { name: /Open in Google Maps \(1\)/ })).toBeInTheDocument()
 })
 
 test('si no llegan los vídeos, se puede volver a intentar', async () => {
@@ -328,18 +343,6 @@ test('si no llegan los vídeos, se puede volver a intentar', async () => {
   expect(await screen.findByRole('link', { name: /Duplex/ })).toBeInTheDocument()
   expect(load).toHaveBeenCalledTimes(2)
   warn.mockRestore()
-})
-
-test('en móvil, tocar el mapa cierra los vídeos', async () => {
-  const media = vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query) => Object.assign(new EventTarget(), { matches: query === '(max-width: 767px)' }) as unknown as MediaQueryList,
-  )
-  await startWithVideos(async () => [])
-  await click('Videos')
-  expect(await screen.findByText('There are no videos right now.')).toBeInTheDocument()
-  await click('tocar el mapa')
-  expect(screen.queryByRole('heading', { name: 'Videos' })).not.toBeInTheDocument()
-  media.mockRestore()
 })
 
 test('al filtrar, las paradas elegidas siguen en el mapa y en la ruta', async () => {

@@ -2,13 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Icon from './Icon'
 
-/**
- * El nombre de la aplicación y un menú con sus ajustes. En móvil, toda la placa del nombre es el botón que lo
- * abre; con más sitio, es un botón junto al nombre.
- */
-export default function AppMenu({ badge = false, children }: {
+export type View = 'map' | 'videos'
+
+const VIEWS: [View, string][] = [['map', 'Map'], ['videos', 'Videos']]
+
+/** La barra de arriba: el nombre, las secciones y un menú con los ajustes. */
+export default function AppMenu({ badge = false, view, onView, children }: {
   /** Hay algo pendiente dentro del menú. */
   badge?: boolean
+  view: View
+  onView(view: View): void
   children: ReactNode
 }) {
   const [open, setOpen] = useState(false)
@@ -35,21 +38,31 @@ export default function AppMenu({ badge = false, children }: {
   }, [open])
 
   return (
-    <header ref={root}>
-      <div className="brand">
-        <h1>Skate Spots</h1>
-        <button
-          ref={button}
-          type="button"
-          className={badge ? 'menu-button badge' : 'menu-button'}
-          aria-label="Settings"
-          aria-expanded={open}
-          aria-controls="settings"
-          onClick={() => setOpen(!open)}
-        >
-          <Icon name="settings" />
-        </button>
-      </div>
+    <header ref={root} className="topbar">
+      <h1>Skate Spots</h1>
+      <nav className="views" aria-label="Sections">
+        {VIEWS.map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-current={view === value ? 'page' : undefined}
+            onClick={() => onView(value)}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      <button
+        ref={button}
+        type="button"
+        className={badge ? 'menu-button badge' : 'menu-button'}
+        aria-label="Settings"
+        aria-expanded={open}
+        aria-controls="settings"
+        onClick={() => setOpen(!open)}
+      >
+        <Icon name="settings" />
+      </button>
       <div
         id="settings"
         className={open ? 'menu open' : 'menu'}

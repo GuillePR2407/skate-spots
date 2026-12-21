@@ -34,13 +34,14 @@ y abre rutas por varios spots. **Siguiente: probarlo en la calle y, después, di
 - El administrador añade y quita fotos desde la ficha, con la cámara del teléfono o eligiendo un archivo.
 - El diseño sigue Material 3 Expressive con colores propios y sin librerías: todo está en `src/styles.css`. Cada tipo de spot
   tiene su forma en `src/shapes.ts`.
-- En móvil, la lista es un panel que se abre desde abajo y se cierra tocando el mapa. El tema, los vídeos y la
-  cuenta están en el menú de ajustes: en móvil se abre desde el nombre de la aplicación y en escritorio desde el
-  botón que hay a su lado.
+- Arriba hay una barra con el nombre, las secciones (Map y Videos; Feed irá aquí) y el botón de ajustes, con el tema
+  y la cuenta. Al cambiar de sección, el mapa sigue montado y conserva lo que se estaba haciendo.
+- En móvil, la lista es un panel que se abre desde abajo y se cierra tocando el mapa.
+- Los filtros se abren con el botón que hay junto al buscador, que dice cuántos hay marcados.
 - "Locate me" enseña dónde estás con un punto azul, que se mueve contigo. La posición no se guarda ni se envía.
 - "Plan route" abre en Google Maps una ruta por los spots elegidos, en el orden más corto en línea recta. Se abre andando.
 - "Videos" enseña los últimos vídeos largos de Thrasher, The Berrics y Jenkem, del más nuevo al más antiguo, y
-  cada uno se abre en YouTube. Está en el menú de ajustes.
+  cada uno se abre en YouTube. Es una sección de la barra de arriba, sin textos de explicación.
 - Ficha de cada spot, con "Get directions" y un enlace para compartirlo.
 - Sin cuenta, los spots que añade cada persona se guardan solo en su navegador.
 - Si la API falla, tarda más de 4 segundos o devuelve datos no válidos, la web usa el catálogo que lleva incluido.

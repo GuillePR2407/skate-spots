@@ -11,7 +11,7 @@ function formatDate(published: string, today = new Date()) {
 }
 
 /** Los últimos vídeos de los canales de skate que se siguen. Cada uno se abre en YouTube. */
-export default function VideoList({ load, onClose }: { load(): Promise<Video[]>; onClose(): void }) {
+export default function VideoList({ load }: { load(): Promise<Video[]> }) {
   const [videos, setVideos] = useState<Video[] | null>(null)
   const [failed, setFailed] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -35,8 +35,8 @@ export default function VideoList({ load, onClose }: { load(): Promise<Video[]>;
 
   return (
     <section className="videos" aria-busy={videos === null && !failed}>
-      <h2 ref={heading} tabIndex={-1}>Videos</h2>
-      <p className="place">The latest from Thrasher, The Berrics and Jenkem. They open on YouTube.</p>
+      {/* La pestaña ya dice dónde se está: el título queda para los lectores de pantalla. */}
+      <h2 ref={heading} tabIndex={-1} className="visually-hidden">Videos</h2>
       {failed ? (
         <>
           <p className="error" role="alert">Couldn't load the videos. Check your connection and try again.</p>
@@ -63,8 +63,6 @@ export default function VideoList({ load, onClose }: { load(): Promise<Video[]>;
             </li>
           ))}
         </ul>
-      )}
-      <button type="button" className="back" onClick={onClose}>Back to the spots</button>
-    </section>
+      )}    </section>
   )
 }
