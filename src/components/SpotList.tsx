@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useSlidingRows } from '../motion'
 import { shapeStyle } from '../shapes'
 import { distanceBetween, formatDistance, storageLabel } from '../spots/logic'
@@ -52,32 +52,53 @@ export default function SpotList(props: Props) {
   const { spots, center, filters, selectedId, signedIn = false, onFiltersChange, onSelect, route } = props
   const rows = useRef<HTMLUListElement>(null)
   const list = useRef<HTMLDivElement>(null)
-  const filtered = filters.types.length + filters.obstacles.length > 0
+  const toggle = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
+  const panelId = useId()
+  const chosen = filters.types.length + filters.obstacles.length
+  const filtered = chosen > 0
   useSlidingRows(rows, spots.map(({ id }) => id).join())
   return (
     <div className="spot-list" ref={list}>
-      <div className="search">
-        <Icon name="search" />
-        <input
-          type="search"
-          aria-label="Search spot or city"
-          placeholder="Search spot or city"
-          value={filters.query}
-          onChange={(event) => onFiltersChange({ ...filters, query: event.target.value })}
+      <div className="search-row">
+        <div className="search">
+          <Icon name="search" />
+          <input
+            type="search"
+            aria-label="Search spot or city"
+            placeholder="Search spot or city"
+            value={filters.query}
+            onChange={(event) => onFiltersChange({ ...filters, query: event.target.value })}
+          />
+        </div>
+        <button
+          ref={toggle}
+          type="button"
+          className="filters-button"
+          aria-label={filtered ? `Filters (${chosen})` : 'Filters'}
+          title="Filters"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen(!open)}
+        >
+          <Icon name="filter" />
+          {filtered && <span className="count" aria-hidden="true">{chosen}</span>}
+        </button>
+      </div>
+      <div id={panelId} hidden={!open}>
+        <FilterGroup
+          label="Type"
+          options={TYPE_LABELS}
+          chosen={filters.types}
+          onChange={(types) => onFiltersChange({ ...filters, types })}
+        />
+        <FilterGroup
+          label="Obstacles"
+          options={OBSTACLE_LABELS}
+          chosen={filters.obstacles}
+          onChange={(obstacles) => onFiltersChange({ ...filters, obstacles })}
         />
       </div>
-      <FilterGroup
-        label="Type"
-        options={TYPE_LABELS}
-        chosen={filters.types}
-        onChange={(types) => onFiltersChange({ ...filters, types })}
-      />
-      <FilterGroup
-        label="Obstacles"
-        options={OBSTACLE_LABELS}
-        chosen={filters.obstacles}
-        onChange={(obstacles) => onFiltersChange({ ...filters, obstacles })}
-      />
       <div className="summary">
         <p role="status">
           {`${spots.length} ${spots.length === 1 ? 'spot' : 'spots'} · distance from map center`}
@@ -89,7 +110,7 @@ export default function SpotList(props: Props) {
             onClick={() => {
               onFiltersChange({ ...NO_FILTERS, query: filters.query })
               // Este botón desaparece: sin esto, quien usa el teclado perdería su sitio.
-              list.current?.querySelector<HTMLElement>('.filter')?.focus({ preventScroll: true })
+              toggle.current?.focus({ preventScroll: true })
             }}
           >
             Clear filters

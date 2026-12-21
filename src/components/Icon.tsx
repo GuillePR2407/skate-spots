@@ -2,6 +2,7 @@ const PATHS = {
   add: 'M12 5v14M5 12h14',
   close: 'M6 6l12 12M18 6 6 18',
   directions: 'M5 20v-6a4 4 0 0 1 4-4h10M14 5l5 5-5 5',
+  filter: 'M4 6h16M7 12h10M10 18h4',
   list: 'M4 7h16M4 12h16M4 17h10',
   locate: 'M12 2v4M12 18v4M2 12h4M18 12h4M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z',
   person: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4.5 20a7.5 7.5 0 0 1 15 0',

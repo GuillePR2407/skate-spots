@@ -1,7 +1,7 @@
 # Skate Spots: plan del producto
 
 Confirmado el 2026-12-16. Cambiado el 2026-12-17: los comentarios sustituyen a "confirmado por", y se añaden la
-ubicación y las rutas.
+ubicación y las rutas. El 2026-12-21 se añaden los vídeos de YouTube, antes de los clips.
 
 **Qué es:** un mapa de spots de skate, para web y móvil, que crecerá hasta ser una red social.
 Es un proyecto de portfolio y aprendizaje full-stack, hecho por una sola persona, con menos de
@@ -20,6 +20,7 @@ Es un proyecto de portfolio y aprendizaje full-stack, hecho por una sola persona
 | 3. Fotos y clips | Fotos alojadas y reducidas antes de subirlas; vídeos enlazados de YouTube o Instagram |
 | Ubicación | Ver en el mapa dónde estás |
 | Rutas | Elegir varios spots y abrir en Google Maps una ruta que pasa por todos |
+| Vídeos | Los últimos vídeos largos de Thrasher, The Berrics y Jenkem, del más nuevo al más antiguo y sin filtrar. Se abren en YouTube y no se guardan en la base de datos. El feed de la fase 6 sigue siendo el de lo que publique la gente |
 | App móvil | Después de las rutas y los clips, con los textos ya sacados del código para poder traducirlos |
 | Abrir las cuentas | Página de privacidad con un contacto y separar los datos de prueba. Se decide al llegar |
 | 4. Perfiles y seguir | Nombre de usuario. Perfil privado por defecto; cada persona aprueba a sus seguidores |

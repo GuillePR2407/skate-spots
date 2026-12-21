@@ -105,6 +105,7 @@ test('se puede cambiar entre modo claro y oscuro', async () => {
 
 test('filtrar por obstáculo afecta al mapa', async () => {
   await start(createLocalRepository(localStorage, async () => [macba, { ...southbank, obstacles: ['bank'] }]))
+  await click('Filters')
   await click('Bank')
   expect(onMap()).toEqual(['Southbank'])
 })
@@ -136,8 +137,10 @@ test('la ficha se abre y se cierra si el filtro excluye el spot', async () => {
   await start()
   await click(/MACBA/)
   expect(card('MACBA')).toBeInTheDocument()
+  await click('Filters')
   await click('Street')
   expect(card('MACBA')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Filters (1)' })).toBeInTheDocument()
   await click('Clear filters')
   expect(card('MACBA')).not.toBeInTheDocument()
 })
@@ -288,6 +291,66 @@ test('no deja pasar del máximo de spots', async () => {
   for (let index = 1; index <= 11; index++) await click(new RegExp(`Spot ${index} `))
   expect(screen.getByRole('alert')).toHaveTextContent('You can choose up to 10 spots.')
   expect(toMaps()).toHaveTextContent('(10)')
+})
+
+const thisYear = new Date().getFullYear()
+const videos = [
+  { id: 'ibQwMm2fy6c', title: 'Duplex', channel: 'Thrasher', published: `${thisYear}-03-21T17:00:19+00:00`, summary: 'From the streets to the sea.', views: 90309 },
+  { id: 'XLzTsJepLb0', title: `Mark Suciu's "Labyrinth" Part`, channel: 'The Berrics', published: '2024-12-04T17:04:57+00:00', summary: '' },
+]
+async function startWithVideos(load: () => Promise<typeof videos>) {
+  render(<App repository={createLocalRepository(localStorage, async () => [macba])} videos={load} />)
+  await screen.findByText(/^\d+ spots? /)
+}
+
+test('enseña los últimos vídeos, cada uno con un enlace a YouTube', async () => {
+  await startWithVideos(async () => videos)
+  await click('Videos')
+  expect(screen.getByRole('heading', { name: 'Videos' })).toBeInTheDocument()
+  const links = await screen.findAllByRole('link', { name: /Duplex|Labyrinth/ })
+  expect(links.map((link) => link.getAttribute('href'))).toEqual([
+    'https://www.youtube.com/watch?v=ibQwMm2fy6c',
+    'https://www.youtube.com/watch?v=XLzTsJepLb0',
+  ])
+  expect(links[0]).toHaveAttribute('target', '_blank')
+  expect(links[0]).toHaveAccessibleName('Duplex')
+  expect(links[0]).toHaveAccessibleDescription('Thrasher Mar 21 90K views From the streets to the sea.')
+  expect(links[1]).toHaveAccessibleDescription('The Berrics Dec 4, 2024')
+  expect(links[0].querySelector('img')).toHaveAttribute('src', '/api/videos/ibQwMm2fy6c/thumbnail.jpg')
+  expect(screen.getByRole('button', { name: 'Videos' })).toHaveAttribute('aria-current', 'page')
+  await click('Map')
+  expect(screen.queryByRole('heading', { name: 'Videos' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Map' })).toHaveAttribute('aria-current', 'page')
+  expect(screen.getByRole('button', { name: 'Plan route' })).toBeInTheDocument()
+})
+
+test('los vídeos de esta semana dicen hace cuánto salieron', async () => {
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString()
+  await startWithVideos(async () => [{ id: 'k1obnAAAAAA', title: 'Fresh', channel: 'Jenkem', published: yesterday, summary: '' }])
+  await click('Videos')
+  expect(await screen.findByRole('link', { name: 'Fresh' })).toHaveAccessibleDescription('Jenkem yesterday')
+})
+
+test('al volver de los vídeos, el mapa sigue como estaba', async () => {
+  await startWithVideos(async () => [])
+  await click('Plan route')
+  await click(/MACBA/)
+  await click('Videos')
+  expect(await screen.findByText('There are no videos right now.')).toBeInTheDocument()
+  await click('Map')
+  expect(screen.getByRole('link', { name: /Open in Google Maps \(1\)/ })).toBeInTheDocument()
+})
+
+test('si no llegan los vídeos, se puede volver a intentar', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const load = vi.fn().mockRejectedValueOnce(new Error('sin red')).mockResolvedValue(videos)
+  await startWithVideos(load)
+  await click('Videos')
+  expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load the videos.")
+  await click('Try again')
+  expect(await screen.findByRole('link', { name: /Duplex/ })).toBeInTheDocument()
+  expect(load).toHaveBeenCalledTimes(2)
+  warn.mockRestore()
 })
 
 test('al filtrar, las paradas elegidas siguen en el mapa y en la ruta', async () => {

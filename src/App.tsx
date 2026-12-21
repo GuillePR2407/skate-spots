@@ -8,6 +8,7 @@ import { useReview } from './account/useReview'
 import { useAccount } from './account/useAccount'
 import AccountPanel from './components/AccountPanel'
 import AppMenu from './components/AppMenu'
+import type { View } from './components/AppMenu'
 import Icon from './components/Icon'
 import ImportSpots from './components/ImportSpots'
 import ReviewPanel from './components/ReviewPanel'
@@ -17,6 +18,7 @@ import SpotForm from './components/SpotForm'
 import SpotList from './components/SpotList'
 import SpotMap from './components/SpotMap'
 import ThemeToggle from './components/ThemeToggle'
+import VideoList from './components/VideoList'
 import { useLeaving } from './motion'
 import { isNarrow } from './screen'
 import { shapeStyle } from './shapes'
@@ -33,6 +35,8 @@ import type { Coordinates, PendingProposal, Rejection, Spot, SpotDraft, SpotFilt
 import { useSpots } from './spots/useSpots'
 import { useTheme } from './theme'
 import { UserError, messageFor } from './userError'
+import { loadVideos } from './videos'
+import type { Video } from './videos'
 
 type Mode =
   | { kind: 'browse' }
@@ -64,9 +68,12 @@ interface Props {
   repository?: SpotRepository
   /** null oculta las cuentas. */
   accounts?: AccountService | null
+  videos?: () => Promise<Video[]>
 }
 
-export default function App({ repository = localRepository, accounts = accountService }: Props) {
+const fetchVideos = () => loadVideos()
+
+export default function App({ repository = localRepository, accounts = accountService, videos = fetchVideos }: Props) {
   const accountState = useAccount(accounts)
   const signedIn = accountState.account.kind === 'ready'
   const current = useMemo(
@@ -100,6 +107,7 @@ export default function App({ repository = localRepository, accounts = accountSe
   const [linkedId, setLinkedId] = useState(readLinkedSpot)
   const [selectedId, setSelectedId] = useState(linkedId)
   const [mode, setMode] = useState<Mode>(BROWSE)
+  const [view, setView] = useState<View>('map')
   const [listOpen, setListOpen] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [dismissed, setDismissed] = useState<string | null>(null)
@@ -121,6 +129,8 @@ export default function App({ repository = localRepository, accounts = accountSe
   const placing = mode.kind === 'picking' || mode.kind === 'form'
   // Quien vuelve de Google sin cuenta tiene que crearla o cancelar.
   const accountOpen = mode.kind === 'account' || (!placing && accountState.account.kind === 'unfinished')
+  // Quien tiene que terminar de crear la cuenta lo hace en el mapa.
+  const watching = view === 'videos' && !accountOpen
   const visible = filterSpots(spots, filters)
   const proposal = reviewing ? (review.pending?.find(({ id }) => id === mode.id) ?? review.pending?.[0]) : undefined
   // Un spot borrado o de una cuenta cerrada deja de ser una parada.
@@ -273,8 +283,32 @@ export default function App({ repository = localRepository, accounts = accountSe
   }
 
   return (
-    <div className="app">
-      <main className={listOpen || accountOpen ? 'stage list-open' : 'stage'}>
+    <div className={watching ? 'app watching' : 'app'}>
+      <AppMenu
+        badge={waiting > 0}
+        view={watching ? 'videos' : 'map'}
+        onView={(next) => {
+          setView(next)
+          if (next === 'videos') setListOpen(false)
+        }}
+      >
+        <ThemeToggle theme={theme} onToggle={toggleTheme} />
+        {accounts && !placing && !accountOpen && !reviewing && !route && (
+          <button
+            type="button"
+            className="account-button"
+            onClick={() => {
+              setView('map')
+              setMode({ kind: 'account' })
+            }}
+          >
+            <Icon name="person" />
+            {accountState.account.kind !== 'ready' ? 'Sign in' : waiting > 0 ? `Account (${waiting})` : 'Account'}
+          </button>
+        )}
+      </AppMenu>
+      {/* Con los vídeos a la vista, el mapa sigue montado: así no pierde su sitio ni lo que se estaba haciendo. */}
+      <main className={listOpen || accountOpen ? 'stage list-open' : 'stage'} inert={watching}>
         <SpotMap
           theme={theme}
           spots={
@@ -388,16 +422,7 @@ export default function App({ repository = localRepository, accounts = accountSe
           />
         )}
       </main>
-      <aside className={listOpen || accountOpen || reviewing || mode.kind === 'form' ? 'panel open' : 'panel'}>
-        <AppMenu badge={waiting > 0}>
-          <ThemeToggle theme={theme} onToggle={toggleTheme} />
-          {accounts && !placing && !accountOpen && !reviewing && !route && (
-            <button type="button" className="account-button" onClick={() => setMode({ kind: 'account' })}>
-              <Icon name="person" />
-              {accountState.account.kind !== 'ready' ? 'Sign in' : waiting > 0 ? `Account (${waiting})` : 'Account'}
-            </button>
-          )}
-        </AppMenu>
+      <aside className={listOpen || accountOpen || reviewing || mode.kind === 'form' ? 'panel open' : 'panel'} inert={watching}>
         {(mode.kind === 'browse' || route) && !accountOpen && <SheetHandle open={listOpen} onChange={setListOpen} />}
         {mode.kind === 'form' ? (
           <SpotForm
@@ -522,6 +547,7 @@ export default function App({ repository = localRepository, accounts = accountSe
           </>
         )}
       </aside>
+      {watching && <VideoList load={videos} />}
     </div>
   )
 }

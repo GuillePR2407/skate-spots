@@ -8,6 +8,7 @@ import type { Accounts } from './auth'
 import { failure } from './failure'
 import type { PhotoFiles } from './photoStore'
 import type { SpotStore } from './spotStore'
+import type { VideoFeed } from './videos'
 
 const DEFAULT_RADIUS = 2_000
 const MAX_RADIUS = 50_000
@@ -21,21 +22,40 @@ function parsePoint(text: string): Coordinates | null {
   return parts.length === 2 && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null
 }
 
-/** Las tres funciones se llaman en cada petición: un Worker no puede compartir conexiones entre peticiones. */
+/** Las funciones se llaman en cada petición: un Worker no puede compartir conexiones entre peticiones. */
 export function createApp<Bindings extends object>(
   getStore: (env: Bindings) => SpotStore,
   getAccounts: (env: Bindings) => Accounts,
   getFiles: (env: Bindings) => PhotoFiles,
+  getVideos: (env: Bindings) => VideoFeed = () => {
+    throw new Error('Falta configurar los vídeos')
+  },
 ) {
   const app = new Hono<{ Bindings: Bindings }>()
 
   app.use(async (c, next) => {
     await next()
-    // Solo el catálogo y las fotos son públicos: cualquier otra ruta puede llevar datos personales.
+    // Solo el catálogo, las fotos y los vídeos son públicos: cualquier otra ruta puede llevar datos personales.
     const isPublic = (path: string) => c.res.ok && c.req.path.startsWith(path)
-    // Una foto no cambia nunca: otra foto tiene otro identificador.
-    const cache = isPublic('/api/photos/') ? 'public, max-age=31536000, immutable' : isPublic('/api/spots') ? 'public, max-age=300' : 'no-store'
+    const cache = isPublic('/api/photos/')
+      ? // Una foto no cambia nunca: otra foto tiene otro identificador.
+        'public, max-age=31536000, immutable'
+      : isPublic('/api/spots')
+        ? 'public, max-age=300'
+        : isPublic('/api/videos/')
+          ? 'public, max-age=86400'
+          : isPublic('/api/videos')
+            ? 'public, max-age=1800'
+            : 'no-store'
     c.res.headers.set('Cache-Control', cache)
+  })
+
+  app.get('/api/videos', async (c) => c.json({ videos: await getVideos(c.env).list() }))
+
+  app.get('/api/videos/:id/thumbnail.jpg', async (c) => {
+    const image = await getVideos(c.env).thumbnail(c.req.param('id'))
+    if (!image) return c.json(failure('not_found', 'Video not found'), 404)
+    return c.body(image, 200, { 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff' })
   })
 
   app.get('/api/spots', async (c) => {

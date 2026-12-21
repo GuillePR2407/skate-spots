@@ -22,6 +22,7 @@ y abre rutas por varios spots. **Siguiente: probarlo en la calle y, después, di
 | 3. Fotos y clips | Fotos del administrador: hechas y publicadas (PR #18). Clips y fotos de otras personas: sin empezar |
 | Ubicación en el mapa | Hecha y publicada (PR #21). Falta probarla en la calle |
 | Rutas en Google Maps | Hechas y publicadas (PR #22). Falta probarlas en un teléfono |
+| Vídeos de YouTube | Hechos en la rama `feat/videos` |
 | Después: app móvil, abrir las cuentas, perfiles, comentarios, eventos, feed | Sin empezar |
 
 ## Qué hace hoy
@@ -33,10 +34,14 @@ y abre rutas por varios spots. **Siguiente: probarlo en la calle y, después, di
 - El administrador añade y quita fotos desde la ficha, con la cámara del teléfono o eligiendo un archivo.
 - El diseño sigue Material 3 Expressive con colores propios y sin librerías: todo está en `src/styles.css`. Cada tipo de spot
   tiene su forma en `src/shapes.ts`.
-- En móvil, la lista es un panel que se abre desde abajo y se cierra tocando el mapa. El tema y la cuenta están
-  en el menú que se abre desde el nombre de la aplicación.
+- Arriba hay una barra con el nombre, las secciones (Map y Videos; Feed irá aquí) y el botón de ajustes, con el tema
+  y la cuenta. Al cambiar de sección, el mapa sigue montado y conserva lo que se estaba haciendo.
+- En móvil, la lista es un panel que se abre desde abajo y se cierra tocando el mapa.
+- Los filtros se abren con el botón que hay junto al buscador, que dice cuántos hay marcados.
 - "Locate me" enseña dónde estás con un punto azul, que se mueve contigo. La posición no se guarda ni se envía.
 - "Plan route" abre en Google Maps una ruta por los spots elegidos, en el orden más corto en línea recta. Se abre andando.
+- "Videos" enseña los últimos vídeos largos de Thrasher, The Berrics y Jenkem, del más nuevo al más antiguo, y
+  cada uno se abre en YouTube. Es una sección de la barra de arriba, sin textos de explicación.
 - Ficha de cada spot, con "Get directions" y un enlace para compartirlo.
 - Sin cuenta, los spots que añade cada persona se guardan solo en su navegador.
 - Si la API falla, tarda más de 4 segundos o devuelve datos no válidos, la web usa el catálogo que lleva incluido.
@@ -54,6 +59,7 @@ y abre rutas por varios spots. **Siguiente: probarlo en la calle y, después, di
                                       -> /api/spots -> Hyperdrive con caché -> catálogo
                                       -> /api/me, /api/admin -> Hyperdrive sin caché -> cuentas y propuestas
                                       -> /api/photos -> Supabase Storage
+                                      -> /api/videos -> feeds públicos de YouTube (en memoria media hora)
     navegador -> Supabase -> Google   (solo para iniciar sesión)
 
 | Dónde | Qué hay |
@@ -91,7 +97,7 @@ su clave `sb_publishable_` y los identificadores de Hyperdrive sí, porque no so
       ordenador salen las 10. Si el teléfono también las enseña, quitar el aviso (`routeHint`, en `src/App.tsx`).
 
 ### 2. Próximas entregas, en orden
-1. Clips enlazados de YouTube o Instagram. Se propuso empezar por los que añade el administrador, sin abrir las cuentas.
+1. Clips enlazados de YouTube o Instagram, en cada spot. Se propuso empezar por los que añade el administrador, sin abrir las cuentas.
    Sin diseñar.
 2. App móvil.
 3. Decidir si se abren las cuentas. Después, perfiles, comentarios, eventos y feed ([plan.md](plan.md)).
