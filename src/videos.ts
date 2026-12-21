@@ -6,6 +6,9 @@ export interface Video {
   channel: string
   /** Fecha de publicación, ISO 8601. */
   published: string
+  /** El principio de la descripción del canal, sin enlaces. Puede estar vacío. */
+  summary: string
+  views?: number
 }
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/
@@ -14,13 +17,15 @@ export const isYoutubeId = (value: unknown): value is string => typeof value ===
 
 export function isVideo(value: unknown): value is Video {
   if (typeof value !== 'object' || value === null) return false
-  const { id, title, channel, published } = value as Record<string, unknown>
+  const { id, title, channel, published, summary, views } = value as Record<string, unknown>
   return (
     isYoutubeId(id) &&
     typeof title === 'string' &&
     typeof channel === 'string' &&
     typeof published === 'string' &&
-    !Number.isNaN(Date.parse(published))
+    !Number.isNaN(Date.parse(published)) &&
+    typeof summary === 'string' &&
+    (views === undefined || (typeof views === 'number' && Number.isFinite(views) && views >= 0))
   )
 }
 

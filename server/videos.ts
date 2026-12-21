@@ -33,13 +33,43 @@ const read = (entry: string, tag: string) => {
   return found ? decode(found[1]).trim() : ''
 }
 
+const SUMMARY_LENGTH = 280
+
+/**
+ * El principio de la descripción, como la entradilla de una noticia. Se saltan las líneas con enlaces: suelen ser
+ * publicidad o las redes del canal, y lo que las anuncia ("Keep up with… here:") también.
+ */
+export function summarize(description: string) {
+  const lines = description
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => !/https?:\/\/|www\.|\bhere:\s*$/i.test(line))
+  const paragraphs = lines.join('\n').split(/\n{2,}/).map((text) => text.replace(/\s+/g, ' ').trim()).filter(Boolean)
+  let summary = ''
+  for (const paragraph of paragraphs) {
+    if (summary.length >= SUMMARY_LENGTH / 2) break
+    summary = summary ? `${summary} ${paragraph}` : paragraph
+  }
+  if (summary.length <= SUMMARY_LENGTH) return summary
+  const cut = summary.slice(0, SUMMARY_LENGTH)
+  return `${cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,.;:!?-]+$/, '')}…`
+}
+
 /** Lee el XML de YouTube. Un Worker no tiene DOMParser, y para esto basta con buscar cada etiqueta. */
 export function parseFeed(xml: string, channel: string): Video[] {
   return xml
     .split('<entry>')
     .slice(1)
     .flatMap((entry) => {
-      const video = { id: read(entry, 'yt:videoId'), title: read(entry, 'title'), channel, published: read(entry, 'published') }
+      const views = Number(/<media:statistics views="(\d+)"/.exec(entry)?.[1])
+      const video: Video = {
+        id: read(entry, 'yt:videoId'),
+        title: read(entry, 'title'),
+        channel,
+        published: read(entry, 'published'),
+        summary: summarize(read(entry, 'media:description')),
+        ...(Number.isFinite(views) ? { views } : {}),
+      }
       return isYoutubeId(video.id) && video.title && !Number.isNaN(Date.parse(video.published)) ? [video] : []
     })
 }
@@ -94,8 +124,8 @@ export function createVideoFeed(request: Request = (url, init) => fetch(url, ini
     list,
     async thumbnail(id) {
       if (!isYoutubeId(id) || !(await list()).some((video) => video.id === id)) return null
-      // 320 × 180, ya en 16:9: la de más calidad lleva franjas negras.
-      const response = await request(`https://i.ytimg.com/vi/${id}/mqdefault.jpg`, { signal: AbortSignal.timeout(TIMEOUT) })
+      // 480 × 360, con franjas negras arriba y abajo que la web recorta al dejarla en 16:9.
+      const response = await request(`https://i.ytimg.com/vi/${id}/hqdefault.jpg`, { signal: AbortSignal.timeout(TIMEOUT) })
       if (response.status === 404) return null
       if (!response.ok) throw new Error(`YouTube ha respondido ${response.status} a una miniatura`)
       return response.body

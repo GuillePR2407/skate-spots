@@ -5,9 +5,17 @@ import type { Video } from '../videos'
 const THIS_YEAR = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' })
 const OTHER_YEAR = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric' })
 
-function formatDate(published: string, today = new Date()) {
+const RELATIVE = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+const COMPACT = new Intl.NumberFormat('en', { notation: 'compact' })
+const DAY = 86_400_000
+
+/** Como en las noticias: "yesterday" o "3 days ago" durante una semana; después, la fecha. */
+function formatDate(published: string, now = new Date()) {
   const date = new Date(published)
-  return (date.getFullYear() === today.getFullYear() ? THIS_YEAR : OTHER_YEAR).format(date)
+  const startOf = (moment: Date) => new Date(moment.getFullYear(), moment.getMonth(), moment.getDate()).getTime()
+  const days = Math.round((startOf(now) - startOf(date)) / DAY)
+  if (days >= 0 && days < 7) return RELATIVE.format(-days, 'day')
+  return (date.getFullYear() === now.getFullYear() ? THIS_YEAR : OTHER_YEAR).format(date)
 }
 
 /** Los últimos vídeos de los canales de skate que se siguen. Cada uno se abre en YouTube. */
@@ -51,18 +59,30 @@ export default function VideoList({ load }: { load(): Promise<Video[]> }) {
         <p>There are no videos right now.</p>
       ) : (
         <ul className="video-list">
-          {videos.map((video) => (
-            <li key={video.id}>
-              <a className="video" href={videoUrl(video.id)} target="_blank" rel="noreferrer">
-                <img src={thumbnailUrl(video.id)} alt="" loading="lazy" width="320" height="180" />
-                <span className="video-title">{video.title}</span>
-                <span className="video-meta">
-                  {video.channel}, <time dateTime={video.published}>{formatDate(video.published)}</time>
+          {videos.map((video, index) => (
+            // El más reciente va destacado, como la noticia de portada.
+            <li key={video.id} className={index === 0 ? 'lead' : undefined}>
+              <a
+                className="video"
+                href={videoUrl(video.id)}
+                target="_blank"
+                rel="noreferrer"
+                aria-labelledby={`${video.id}-title`}
+                aria-describedby={`${video.id}-meta ${video.id}-summary`}
+              >
+                <img src={thumbnailUrl(video.id)} alt="" loading={index < 4 ? 'eager' : 'lazy'} width="480" height="270" />
+                <span className="video-meta" id={`${video.id}-meta`}>
+                  <strong>{video.channel}</strong>{' '}
+                  <time dateTime={video.published}>{formatDate(video.published)}</time>{' '}
+                  {video.views !== undefined && <span>{`${COMPACT.format(video.views)} views`}</span>}
                 </span>
+                <span className="video-title" id={`${video.id}-title`}>{video.title}</span>
+                {video.summary && <span className="video-summary" id={`${video.id}-summary`}>{video.summary}</span>}
               </a>
             </li>
           ))}
         </ul>
-      )}    </section>
+      )}
+    </section>
   )
 }

@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 import { thumbnailUrl } from '../src/videos'
 import { createApp } from './app'
-import { CHANNELS, createVideoFeed, feedUrl, parseFeed } from './videos'
+import { CHANNELS, createVideoFeed, feedUrl, parseFeed, summarize } from './videos'
 
 const entry = (id: string, title: string, published: string) => `
  <entry>
@@ -39,10 +39,35 @@ beforeEach(() => {
 
 const setup = () => createVideoFeed(request, () => clock)
 
-test('lee el XML de YouTube: identificador, título sin códigos, canal y fecha', () => {
+test('lee el XML de YouTube: identificador, título sin códigos, canal, fecha y resumen', () => {
   expect(parseFeed(FEEDS[feedUrl(CHANNELS[0].id)], 'Thrasher')[0]).toEqual({
     id: SUCIU, title: `Mark Suciu's "Labyrinth" Part`, channel: 'Thrasher', published: '2026-12-01T17:04:57+00:00',
+    summary: 'Otro <texto>',
   })
+})
+
+test('lee las visualizaciones cuando las hay', () => {
+  const withViews = feed(entry(SUCIU, 'A', '2026-12-01T00:00:00Z').replace('</media:group>', '<media:community><media:statistics views="12026"/></media:community></media:group>'))
+  expect(parseFeed(withViews, 'Thrasher')[0].views).toBe(12026)
+})
+
+test('el resumen es el principio de la descripción, sin enlaces ni publicidad', () => {
+  const thrasher = [
+    "While plazas around the world are disappearing, Milan's famed train station remains fertile ground.",
+    '',
+    'Keep up with Thrasher Magazine here:',
+    'http://www.thrashermagazine.com',
+    'http://www.instagram.com/thrashermag',
+  ].join('\n')
+  expect(summarize(thrasher)).toBe("While plazas around the world are disappearing, Milan's famed train station remains fertile ground.")
+  expect(summarize('PREORDER AVAILABLE NOW!  https://shop.example.com/\n\nYup, we finally did it.')).toBe('Yup, we finally did it.')
+  expect(summarize('')).toBe('')
+})
+
+test('un resumen largo se corta entre palabras', () => {
+  const summary = summarize('word '.repeat(100))
+  expect(summary.length).toBeLessThanOrEqual(281)
+  expect(summary).toMatch(/word…$/)
 })
 
 test('descarta lo que no es un vídeo válido', () => {
@@ -90,7 +115,7 @@ test('si fallan todos y no hay nada leído, avisa', async () => {
 test('solo da miniaturas de los vídeos de la lista', async () => {
   const videos = setup()
   expect(await videos.thumbnail(SUCIU)).not.toBeNull()
-  expect(request).toHaveBeenCalledWith(`https://i.ytimg.com/vi/${SUCIU}/mqdefault.jpg`, expect.anything())
+  expect(request).toHaveBeenCalledWith(`https://i.ytimg.com/vi/${SUCIU}/hqdefault.jpg`, expect.anything())
   expect(await videos.thumbnail('aaaaaaaaaaa')).toBeNull()
   expect(await videos.thumbnail('../../x')).toBeNull()
   expect(request.mock.calls.filter(([url]) => url.includes('ytimg')).length).toBe(1)

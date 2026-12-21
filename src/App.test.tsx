@@ -295,8 +295,8 @@ test('no deja pasar del máximo de spots', async () => {
 
 const thisYear = new Date().getFullYear()
 const videos = [
-  { id: 'ibQwMm2fy6c', title: 'Duplex', channel: 'Thrasher', published: `${thisYear}-03-21T17:00:19+00:00` },
-  { id: 'XLzTsJepLb0', title: `Mark Suciu's "Labyrinth" Part`, channel: 'The Berrics', published: '2024-12-04T17:04:57+00:00' },
+  { id: 'ibQwMm2fy6c', title: 'Duplex', channel: 'Thrasher', published: `${thisYear}-03-21T17:00:19+00:00`, summary: 'From the streets to the sea.', views: 90309 },
+  { id: 'XLzTsJepLb0', title: `Mark Suciu's "Labyrinth" Part`, channel: 'The Berrics', published: '2024-12-04T17:04:57+00:00', summary: '' },
 ]
 async function startWithVideos(load: () => Promise<typeof videos>) {
   render(<App repository={createLocalRepository(localStorage, async () => [macba])} videos={load} />)
@@ -313,14 +313,22 @@ test('enseña los últimos vídeos, cada uno con un enlace a YouTube', async () 
     'https://www.youtube.com/watch?v=XLzTsJepLb0',
   ])
   expect(links[0]).toHaveAttribute('target', '_blank')
-  expect(links[0]).toHaveTextContent('Thrasher, Mar 21')
-  expect(links[1]).toHaveTextContent('The Berrics, Dec 4, 2024')
+  expect(links[0]).toHaveAccessibleName('Duplex')
+  expect(links[0]).toHaveAccessibleDescription('Thrasher Mar 21 90K views From the streets to the sea.')
+  expect(links[1]).toHaveAccessibleDescription('The Berrics Dec 4, 2024')
   expect(links[0].querySelector('img')).toHaveAttribute('src', '/api/videos/ibQwMm2fy6c/thumbnail.jpg')
   expect(screen.getByRole('button', { name: 'Videos' })).toHaveAttribute('aria-current', 'page')
   await click('Map')
   expect(screen.queryByRole('heading', { name: 'Videos' })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Map' })).toHaveAttribute('aria-current', 'page')
   expect(screen.getByRole('button', { name: 'Plan route' })).toBeInTheDocument()
+})
+
+test('los vídeos de esta semana dicen hace cuánto salieron', async () => {
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString()
+  await startWithVideos(async () => [{ id: 'k1obnAAAAAA', title: 'Fresh', channel: 'Jenkem', published: yesterday, summary: '' }])
+  await click('Videos')
+  expect(await screen.findByRole('link', { name: 'Fresh' })).toHaveAccessibleDescription('Jenkem yesterday')
 })
 
 test('al volver de los vídeos, el mapa sigue como estaba', async () => {

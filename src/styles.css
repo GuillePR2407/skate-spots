@@ -434,11 +434,21 @@ img.spot-image { object-fit: cover; }
 .videos { position: absolute; inset: var(--top) 0 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.9rem; padding: 0.5rem 1rem calc(1rem + env(safe-area-inset-bottom)); overflow-y: auto; overflow-wrap: anywhere; }
 .videos h2:focus { outline: none; }
 .video-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1.25rem 1rem; align-self: stretch; margin: 0; padding: 0; list-style: none; }
-.video { display: flex; flex-direction: column; gap: 0.3rem; color: inherit; text-decoration: none; }
-.video img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--corner-l-plus); background: var(--container-high); transition: border-radius var(--spring-fast); }
+/* Cada vídeo, como una noticia: de quién y cuándo, el titular y la entradilla. */
+.video { display: flex; flex-direction: column; gap: 0.4rem; color: inherit; text-decoration: none; }
+.video img { width: 100%; height: auto; margin-bottom: 0.2rem; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--corner-l-plus); background: var(--container-high); transition: border-radius var(--spring-fast); }
 .video:hover img, .video:focus-visible img { border-radius: var(--corner-m); }
-.video-title { padding-inline: 0.25rem; font-weight: 700; line-height: 1.3; }
-.video-meta { padding-inline: 0.25rem; color: var(--muted); font-size: 0.9rem; }
+.video:hover .video-title { text-decoration: underline; text-underline-offset: 0.15em; }
+.video-meta { display: flex; flex-wrap: wrap; gap: 0.15rem 0.6rem; padding-inline: 0.25rem; color: var(--muted); font-size: 0.85rem; }
+.video-meta strong { color: var(--on-surface); font-weight: 700; }
+.video-title { padding-inline: 0.25rem; font-size: 1.1rem; font-weight: 700; line-height: 1.25; text-wrap: balance; }
+.video-summary { display: -webkit-box; padding-inline: 0.25rem; overflow: hidden; color: var(--muted); line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
+.lead .video-title { font-family: 'Dela Gothic One', 'Arial Black', sans-serif; font-size: 1.4rem; font-weight: 400; line-height: 1.15; }
+.lead .video-summary { -webkit-line-clamp: 4; line-clamp: 4; }
+@media (min-width: 768px) {
+  .video-list li.lead { grid-column: span 2; grid-row: span 2; }
+  .lead .video-title { font-size: 1.9rem; }
+}
 
 /* Mapa */
 .map, .map .leaflet-container { height: 100%; }
