@@ -3,8 +3,8 @@ import type { ReactNode } from 'react'
 import Icon from './Icon'
 
 /**
- * El nombre de la aplicación y sus ajustes. En móvil, el nombre es el botón que los abre en un menú;
- * con más sitio, styles.css esconde el botón y los deja siempre a la vista.
+ * El nombre de la aplicación y un menú con sus ajustes. En móvil, toda la placa del nombre es el botón que lo
+ * abre; con más sitio, es un botón junto al nombre.
  */
 export default function AppMenu({ badge = false, children }: {
   /** Hay algo pendiente dentro del menú. */
