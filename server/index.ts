@@ -7,6 +7,7 @@ import { createSessionReader } from './session'
 import type { ReadSession } from './session'
 import { createSpotStore } from './spotStore'
 import type { Query } from './spotStore'
+import { createVideoFeed } from './videos'
 
 interface Database {
   connectionString: string
@@ -42,6 +43,9 @@ function sessionReader(url: string | undefined): ReadSession {
   return sessions.read
 }
 
+/** La lista de vídeos se guarda aquí media hora: así no se pregunta a YouTube en cada visita. */
+const videos = createVideoFeed()
+
 const app = createApp<Env>(
   (env) => createSpotStore(connect(env.HYPERDRIVE)),
   (env) => ({
@@ -51,6 +55,7 @@ const app = createApp<Env>(
     photos: createPhotoStore(connect(env.HYPERDRIVE_ACCOUNTS)),
   }),
   (env) => createPhotoFiles(env.SUPABASE_URL),
+  () => videos,
 )
 
 export default {

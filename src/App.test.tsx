@@ -290,6 +290,58 @@ test('no deja pasar del máximo de spots', async () => {
   expect(toMaps()).toHaveTextContent('(10)')
 })
 
+const thisYear = new Date().getFullYear()
+const videos = [
+  { id: 'ibQwMm2fy6c', title: 'Duplex', channel: 'Thrasher', published: `${thisYear}-03-21T17:00:19+00:00` },
+  { id: 'XLzTsJepLb0', title: `Mark Suciu's "Labyrinth" Part`, channel: 'The Berrics', published: '2024-12-04T17:04:57+00:00' },
+]
+async function startWithVideos(load: () => Promise<typeof videos>) {
+  render(<App repository={createLocalRepository(localStorage, async () => [macba])} videos={load} />)
+  await screen.findByText(/^\d+ spots? /)
+}
+
+test('enseña los últimos vídeos, cada uno con un enlace a YouTube', async () => {
+  await startWithVideos(async () => videos)
+  await click('Videos')
+  expect(screen.getByRole('heading', { name: 'Videos' })).toBeInTheDocument()
+  const links = await screen.findAllByRole('link', { name: /Duplex|Labyrinth/ })
+  expect(links.map((link) => link.getAttribute('href'))).toEqual([
+    'https://www.youtube.com/watch?v=ibQwMm2fy6c',
+    'https://www.youtube.com/watch?v=XLzTsJepLb0',
+  ])
+  expect(links[0]).toHaveAttribute('target', '_blank')
+  expect(links[0]).toHaveTextContent('Thrasher, Mar 21')
+  expect(links[1]).toHaveTextContent('The Berrics, Dec 4, 2024')
+  expect(links[0].querySelector('img')).toHaveAttribute('src', '/api/videos/ibQwMm2fy6c/thumbnail.jpg')
+  await click('Back to the spots')
+  expect(screen.queryByRole('heading', { name: 'Videos' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Plan route' })).toBeInTheDocument()
+})
+
+test('si no llegan los vídeos, se puede volver a intentar', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const load = vi.fn().mockRejectedValueOnce(new Error('sin red')).mockResolvedValue(videos)
+  await startWithVideos(load)
+  await click('Videos')
+  expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load the videos.")
+  await click('Try again')
+  expect(await screen.findByRole('link', { name: /Duplex/ })).toBeInTheDocument()
+  expect(load).toHaveBeenCalledTimes(2)
+  warn.mockRestore()
+})
+
+test('en móvil, tocar el mapa cierra los vídeos', async () => {
+  const media = vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) => Object.assign(new EventTarget(), { matches: query === '(max-width: 767px)' }) as unknown as MediaQueryList,
+  )
+  await startWithVideos(async () => [])
+  await click('Videos')
+  expect(await screen.findByText('There are no videos right now.')).toBeInTheDocument()
+  await click('tocar el mapa')
+  expect(screen.queryByRole('heading', { name: 'Videos' })).not.toBeInTheDocument()
+  media.mockRestore()
+})
+
 test('al filtrar, las paradas elegidas siguen en el mapa y en la ruta', async () => {
   await startWith(3)
   await click('Plan route')

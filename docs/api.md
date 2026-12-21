@@ -8,6 +8,8 @@ El mismo Worker de Cloudflare sirve la web y la API. El diseño está en
 | `GET /api/spots` | Todo el catálogo |
 | `GET /api/spots?near=41.38,2.17&radius=2000` | Los spots a esa distancia en metros (2.000 por defecto, 50.000 como máximo), del más cercano al más lejano |
 | `GET /api/spots/:id` | Un spot, o 404 |
+| `GET /api/videos` | Los últimos vídeos largos de los canales de `server/videos.ts`, del más nuevo al más antiguo. Se leen de YouTube como mucho cada media hora; 503 si no responde ningún canal |
+| `GET /api/videos/:id/thumbnail.jpg` | La miniatura de un vídeo de esa lista, o 404. Pasa por el Worker para que la web no se conecte a YouTube hasta que se abre un vídeo |
 
 Los errores tienen la forma `{ "error": { "code", "message" } }`.
 
