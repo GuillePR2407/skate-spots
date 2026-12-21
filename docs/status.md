@@ -22,7 +22,7 @@ y abre rutas por varios spots. **Siguiente: probarlo en la calle y, después, di
 | 3. Fotos y clips | Fotos del administrador: hechas y publicadas (PR #18). Clips y fotos de otras personas: sin empezar |
 | Ubicación en el mapa | Hecha y publicada (PR #21). Falta probarla en la calle |
 | Rutas en Google Maps | Hechas y publicadas (PR #22). Falta probarlas en un teléfono |
-| Vídeos de YouTube | Hechos en la rama `feat/videos` |
+| Vídeos de YouTube | Hechos y publicados (PR #24), con la barra de arriba (Map, Videos) y los filtros tras un botón |
 | Después: app móvil, abrir las cuentas, perfiles, comentarios, eventos, feed | Sin empezar |
 
 ## Qué hace hoy
@@ -89,6 +89,9 @@ su clave `sb_publishable_` y los identificadores de Hyperdrive sí, porque no so
 - [x] Entrar como administrador en la web publicada con `/?sign-in`.
 - [x] Subir una primera foto real (Mar Bella).
 - [ ] Hacer las fotos de los demás spots.
+- [ ] Añadir más spots usando como guía el mapa de La Skateosphere
+      (https://laskateosphere.com/es/barcelona-skate-spots-map-laskateopshere/): elegir los que se conocen o se
+      visitan y añadirlos con datos propios (ubicación comprobada, tipo, obstáculos y fotos).
 - [ ] Probar con una cuenta real el recorrido de un spot nuevo: añadir, proponer, aprobar y ponerle fotos.
 - [ ] Anotar lo que moleste al usarla en la calle.
 
@@ -118,6 +121,9 @@ Ideas sin orden decidido:
   privacidad con un contacto. Por eso el botón "Sign in" está oculto en la web publicada y lo seguirá
   estando después de la entrega 3. El administrador lo hace aparecer en su teléfono con `/?sign-in`. Qué hace falta para abrirlas: [accounts.md](accounts.md).
 - **Solo Google para entrar.** El email necesitaría un dominio y un servicio de envío.
+- **No se copian mapas de spots de otras webs.** La Skateosphere tiene unos 200 spots, pero es trabajo suyo y no
+  dice que se pueda reutilizar. Se usa solo como guía; importarlo entero necesitaría su permiso.
+- **Los vídeos van por fecha**, aunque Thrasher publique mucho más que The Berrics y Jenkem.
 - **Los datos se editan en `src/spots/curated.ts`**, pero la web no cambia hasta ejecutar
   `server/seed.sql` en Supabase.
 - **Las versiones de prueba usan la misma base de datos que la web.** Hay que separarlas antes de abrir

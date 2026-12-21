@@ -67,6 +67,9 @@ test('el resumen es el principio de la descripción, sin enlaces ni publicidad',
 test('el resumen no repite el título', () => {
   const repeated = feed(entry(SUCIU, 'Yup, we did it.', '2026-12-01T00:00:00Z').replace('Otro &lt;texto&gt;', 'Yup, we did it. Our first magazine.'))
   expect(parseFeed(repeated, 'Jenkem')[0].summary).toBe('Our first magazine.')
+  // Como en Jenkem: primero publicidad con un enlace, y después el título.
+  expect(summarize('PREORDER NOW! https://shop.example.com/\n\nYup, we did it. Sure we made books before.', 'Yup, we did it.'))
+    .toBe('Sure we made books before.')
 })
 
 test('un resumen largo se corta entre palabras', () => {
