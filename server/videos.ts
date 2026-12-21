@@ -37,14 +37,18 @@ const SUMMARY_LENGTH = 280
 
 /**
  * El principio de la descripción, como la entradilla de una noticia. Se saltan las líneas con enlaces: suelen ser
- * publicidad o las redes del canal, y lo que las anuncia ("Keep up with… here:") también.
+ * publicidad o las redes del canal, y lo que las anuncia ("Keep up with… here:") también. Si lo que queda empieza
+ * repitiendo el título, en la entradilla sobra.
  */
-export function summarize(description: string) {
+export function summarize(description: string, title = '') {
   const lines = description
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => !/https?:\/\/|www\.|\bhere:\s*$/i.test(line))
-  const paragraphs = lines.join('\n').split(/\n{2,}/).map((text) => text.replace(/\s+/g, ' ').trim()).filter(Boolean)
+  let paragraphs = lines.join('\n').split(/\n{2,}/).map((text) => text.replace(/\s+/g, ' ').trim()).filter(Boolean)
+  if (title && paragraphs[0]?.startsWith(title)) {
+    paragraphs = [paragraphs[0].slice(title.length).trim(), ...paragraphs.slice(1)].filter(Boolean)
+  }
   let summary = ''
   for (const paragraph of paragraphs) {
     if (summary.length >= SUMMARY_LENGTH / 2) break
@@ -63,14 +67,12 @@ export function parseFeed(xml: string, channel: string): Video[] {
     .flatMap((entry) => {
       const views = Number(/<media:statistics views="(\d+)"/.exec(entry)?.[1])
       const title = read(entry, 'title')
-      // Hay descripciones que empiezan repitiendo el título: en la entradilla sobraría.
-      const description = read(entry, 'media:description')
       const video: Video = {
         id: read(entry, 'yt:videoId'),
         title,
         channel,
         published: read(entry, 'published'),
-        summary: summarize(title && description.startsWith(title) ? description.slice(title.length) : description),
+        summary: summarize(read(entry, 'media:description'), title),
         ...(Number.isFinite(views) ? { views } : {}),
       }
       return isYoutubeId(video.id) && video.title && !Number.isNaN(Date.parse(video.published)) ? [video] : []
