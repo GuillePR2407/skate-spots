@@ -14,7 +14,7 @@
     "db:seed": "node server/writeSeed.ts"
   },
   "dependencies": {
-    "@fontsource-variable/familjen-grotesk": "^5.3.1",
+    "@fontsource-variable/familjen-grotesk": "^6.0.1",
     "@fontsource/dela-gothic-one": "^5.3.1",
     "@supabase/auth-js": "^2.120.1",
     "hono": "^5.0.3",
